@@ -33,7 +33,7 @@
   var storageOK = true;
   try {
     var salvo = JSON.parse(localStorage.getItem(CHAVE) || 'null');
-    if (salvo) state = Object.assign(state, salvo);
+    if (salvo) { state = Object.assign(state, salvo); ['name', 'company', 'city'].forEach(function (k) { state[k] = String(state[k] == null ? '' : state[k]).slice(0, 120); }); state.note = String(state.note == null ? '' : state.note).slice(0, 600); }
   } catch (e) { storageOK = false; }
   state.items = limpar(state.items);
 
@@ -82,6 +82,7 @@
       dialogo = document.createElement('dialog');
       dialogo.id = 'overlay';
       dialogo.className = 'dialog';
+      dialogo.setAttribute('aria-labelledby', 'dialog-title');
       dialogo.innerHTML = '<div class="dialog-head"><h2 id="dialog-title"></h2>' +
         '<button class="icon-btn" type="button" data-fechar aria-label="Fechar">✕</button></div>' +
         '<div class="dialog-body" id="dialog-content"></div>';
@@ -177,7 +178,7 @@
   /* ---------------------------------------------------------------- mensagem */
   function linkLista() {
     var carga = encodeURIComponent(JSON.stringify({ items: state.items, note: state.note }));
-    var base = SITE + '/lista';
+    var base = SITE + '/lista.html';
     if (!/^https?:/.test(location.protocol)) base = new URL('lista.html', location.href).href.split('#')[0].split('?')[0];
     return base + '#v1=' + carga;
   }
@@ -295,6 +296,17 @@
     var lista = idLista || 'results';
     var jaLigado = !!window.__filtrosLigados;   // botões globais (abrir, Esc, ordenar) só uma vez; o painel pode ser refeito a cada busca
     window.__filtrosLigados = true;
+    // cada bloco de filtro vira uma "pasta" (abre e fecha ao clicar); a pasta mostra quantas opções estão marcadas
+    $$('#filtros fieldset.filter-group').forEach(function (fs) {
+      var lg = $('legend', fs); if (!lg) return;
+      var det = document.createElement('details'); det.className = 'filter-group';
+      var sm = document.createElement('summary');
+      sm.innerHTML = '<span class="fg-nome">' + esc(lg.textContent) + '</span><span class="fg-sel" hidden></span>';
+      det.appendChild(sm);
+      Array.prototype.slice.call(fs.childNodes).forEach(function (n) { if (n !== lg) det.appendChild(n); });
+      det.dataset.grupo = (det.querySelector('input') || {}).name || '';
+      fs.parentNode.replaceChild(det, fs);
+    });
     var caixas = $$('#filtros input[type=checkbox]');
     var vazio = $('#empty');
     function marcados(nome) {
@@ -328,6 +340,12 @@
         if (sp) sp.textContent = q;
         c.disabled = (q === 0 && !c.checked);
         if (lab) lab.classList.toggle('off', c.disabled);
+      });
+      // marcador na pasta: quantas opções marcadas; pasta com marcação fica aberta
+      $$('#filtros details.filter-group').forEach(function (d) {
+        var m = d.querySelectorAll('input:checked').length, tag = d.querySelector('.fg-sel');
+        if (tag) { tag.hidden = !m; tag.textContent = m ? m + (m === 1 ? ' marcada' : ' marcadas') : ''; }
+        if (m && !d.dataset.tocou) d.open = true;
       });
       var txt = n + (n === 1 ? ' produto' : ' produtos');
       var rc = $('#result-count-filtro') || $('#result-count'); if (rc) rc.textContent = txt;
@@ -555,8 +573,7 @@
 
   /* ---------------------------------------------------------------- lista / impressão */
   function lerHash() {
-    if (!location.hash.indexOf('#v1=') === 0) return false;
-    if (location.hash.slice(0, 4) !== '#v1=') return false;
+    if (location.hash.slice(0, 4) !== '#v1=' || location.hash.length > 20000) return false;
     try {
       var o = JSON.parse(decodeURIComponent(location.hash.slice(4)));
       var itens = limpar(o && o.items);
@@ -840,12 +857,14 @@
     if (caixa) {
       var btn = $('.nav-series-btn', caixa), tAbrir = null, tFechar = null;
       var abrir = function () { clearTimeout(tFechar); caixa.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); };
-      var fechar = function () { caixa.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); };
+      var fechar = function (devolveFoco) { var estavaAberto = caixa.classList.contains('open'); caixa.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); if (devolveFoco === true && estavaAberto) btn.focus(); };
+      btn.setAttribute('aria-haspopup', 'true');
       caixa.addEventListener('mouseenter', function () { clearTimeout(tFechar); tAbrir = setTimeout(abrir, 80); });
       caixa.addEventListener('mouseleave', function () { clearTimeout(tAbrir); tFechar = setTimeout(fechar, 160); });
       btn.addEventListener('click', function () { caixa.classList.contains('open') ? fechar() : abrir(); });
       caixa.addEventListener('focusout', function (e) { if (!caixa.contains(e.relatedTarget)) fechar(); });
-      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { fechar(); } });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { fechar(true); } });
+      btn.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown') { e.preventDefault(); abrir(); var l = $('a', caixa.querySelector('.nav-series-panel')); if (l) l.focus(); } });
       document.addEventListener('click', function (e) { if (!caixa.contains(e.target)) fechar(); });
     }
     var bm = $('[data-menu]'), mm = $('#menu-mobile');
