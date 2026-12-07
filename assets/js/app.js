@@ -889,6 +889,63 @@
     alvos.forEach(function (e) { e.classList.add('reveal'); io.observe(e); });
   }
 
+
+  /* ---------------------------------------------------------------- como escolher: cruza vias, AWG e corrente com as faixas da TE */
+  function escolher() {
+    var raiz = $('#escolher'); if (!raiz) return;
+    var series; try { series = JSON.parse(raiz.getAttribute('data-series')); } catch (e) { return; }
+    var ev = $('#e-vias'), ea = $('#e-awg'), ei = $('#e-amp'), res = $('#e-res');
+    function num(x) { var n = parseFloat(String(x).replace(',', '.')); return isNaN(n) ? null : n; }
+    function fmt(n) { return String(n).replace('.', ','); }
+    function render() {
+      var v = num(ev.value), g = num(ea.value), i = num(ei.value);
+      if (v === null && g === null && i === null) { res.innerHTML = '<p class="muted">Preencha ao menos um campo para ver as séries compatíveis.</p>'; return; }
+      var linhas = series.map(function (s) {
+        var motivos = [], falhas = [];
+        if (v !== null) { if (v >= s.vmin && v <= s.vmax) motivos.push(v + (v === 1 ? ' via' : ' vias') + ' dentro de ' + s.vmin + (s.vmin === s.vmax ? '' : ' a ' + s.vmax)); else falhas.push('a série tem ' + s.vmin + (s.vmin === s.vmax ? '' : ' a ' + s.vmax) + ' vias'); }
+        if (g !== null) { if (g >= s.amin && g <= s.amax) motivos.push(g + ' AWG dentro de ' + s.amin + ' a ' + s.amax + ' AWG'); else falhas.push('aceita fio de ' + s.amin + ' a ' + s.amax + ' AWG'); }
+        if (i !== null) { if (i <= s.imax) motivos.push(fmt(i) + ' A cabe no contato (até ' + fmt(s.imax) + ' A)'); else falhas.push('chega a ' + fmt(s.imax) + ' A por contato'); }
+        return { s: s, motivos: motivos, falhas: falhas };
+      });
+      var ok = linhas.filter(function (l) { return !l.falhas.length; });
+      var quase = linhas.filter(function (l) { return l.falhas.length === 1 && l.motivos.length; });
+      var html = '';
+      if (ok.length) {
+        html += '<h3>' + (ok.length === 1 ? '1 série compatível' : ok.length + ' séries compatíveis') + '</h3><div class="e-cards">' + ok.map(function (l) { return cartao(l, true); }).join('') + '</div>';
+      } else {
+        html += '<p class="alert warning">Nenhuma série cobre tudo isso ao mesmo tempo. Veja as mais próximas abaixo ou fale com a Connect.</p>';
+      }
+      if (!ok.length && quase.length) {
+        html += '<h3>Quase lá</h3><div class="e-cards">' + quase.map(function (l) { return cartao(l, false); }).join('') + '</div>';
+      }
+      res.innerHTML = html;
+    }
+    function cartao(l, bom) {
+      var s = l.s, v = num(ev.value), extra = '';
+      var disp = Object.keys(s.disp).map(Number);
+      if (v !== null && disp.length) {
+        if (s.disp[String(v)]) extra = '<p class="e-disp">No catálogo da Connect: ' + s.disp[String(v)] + (s.disp[String(v)] === 1 ? ' modelo' : ' modelos') + ' com ' + v + ' vias. <a class="link" href="' + BASE + 'serie/' + s.slug + '/produtos.html?cat=Conectores&vias=' + v + '">Ver</a></p>';
+        else {
+          var maior = disp.filter(function (x) { return x > v; }).sort(function (a, b) { return a - b; })[0];
+          var menor = disp.filter(function (x) { return x < v; }).sort(function (a, b) { return b - a; })[0];
+          var viz = maior !== undefined ? maior : menor;
+          if (viz !== undefined) extra = '<p class="e-disp">Sem ' + v + ' vias no catálogo da Connect. Mais próxima: ' + viz + ' vias. <a class="link" href="' + BASE + 'serie/' + s.slug + '/produtos.html?cat=Conectores&vias=' + viz + '">Ver</a></p>';
+        }
+      }
+      var lis = (bom ? l.motivos : l.motivos.concat(l.falhas.map(function (f) { return 'mas ' + f; }))).map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('');
+      return '<article class="e-card' + (bom ? '' : ' e-quase') + '"><div class="e-topo"><strong>' + esc(s.s) + '</strong><span class="small muted">contato ' + esc(s.contato.replace('tamanhos ', '').replace('tamanho ', '')) + '</span></div>' +
+        '<p class="small muted">' + esc(s.resumo) + '</p><ul class="e-motivos">' + lis + '</ul>' + extra +
+        '<a class="btn quiet" href="' + BASE + 'serie/' + s.slug + '.html">Conhecer a série ' + esc(s.s) + '</a></article>';
+    }
+    var form = $('.escolher-form'); if (form) form.addEventListener('submit', function (e) { e.preventDefault(); });
+    [ev, ea, ei].forEach(function (c) { c.addEventListener('input', render); c.addEventListener('change', render); });
+    var lim = $('[data-e-limpar]'); if (lim) lim.addEventListener('click', function () { ev.value = ''; ea.value = ''; ei.value = ''; render(); ev.focus(); });
+    // links com parâmetros: como-escolher.html?vias=12&awg=16&amp=7
+    var qs = new URLSearchParams(location.search);
+    if (qs.get('vias')) ev.value = qs.get('vias'); if (qs.get('awg')) ea.value = qs.get('awg'); if (qs.get('amp')) ei.value = qs.get('amp');
+    render();
+  }
+
   /* ---------------------------------------------------------------- iniciar */
   // porta de teste: a mesma função que a interface usa
   window.CONNECT_BUSCA = function (q) { return window.ConnectSearch.search(indiceBusca(), q); };
@@ -898,6 +955,7 @@
     ligarBotoes();
     prepararBusca();
     if (VIEW === 'produtos') filtros();
+    if (VIEW === 'escolher') escolher();
     if (VIEW === 'busca') paginaBusca();
     if (VIEW === 'produto') paginaProduto();
     if (VIEW === 'lista') paginaLista(false);
