@@ -250,7 +250,7 @@
       tmr = setTimeout(function () {
         var r = ConnectSearch.search(idx, q);
         var top = r.items.slice(0, 5);
-        var h = '<p class="small muted">' + (r.typo ? 'Você quis dizer…' : r.items.length + (r.items.length === 1 ? ' correspondência' : ' correspondências')) +
+        var h = '<p class="small muted">' + (viasAviso(r) || (r.typo ? 'Você quis dizer…' : r.items.length + (r.items.length === 1 ? ' correspondência' : ' correspondências'))) +
           (r.parsed.amb ? ' · confirme o tipo pela foto' : '') + '</p>';
         h += top.map(function (x) {
           var full = POR[x.p] || x;
@@ -287,10 +287,11 @@
       return caixas.filter(function (c) { return c.name === nome && c.checked; }).map(function (c) { return c.value; });
     }
     function aplicar() {
-      var cat = marcados('cat'), via = marcados('vias'), est = marcados('estilo'), cor = marcados('cor');
+      var cat = marcados('cat'), via = marcados('vias'), est = marcados('estilo'), cor = marcados('cor'), ser = marcados('serie');
       var n = 0;
       $$('#results .product-card').forEach(function (c) {
         var ok = (!cat.length || cat.indexOf(c.dataset.categoria) >= 0) &&
+          (!ser.length || ser.indexOf(c.dataset.serie) >= 0) &&
           (!via.length || via.indexOf(c.dataset.vias) >= 0) &&
           (!est.length || est.indexOf(c.dataset.estilo) >= 0) &&
           (!cor.length || cor.indexOf(c.dataset.cor) >= 0);
@@ -331,7 +332,7 @@
     });
     // parâmetros da URL (seletor de vias, busca guiada, links)
     var qs = new URLSearchParams(location.search);
-    ['cat', 'vias', 'estilo', 'cor'].forEach(function (k) {
+    ['cat', 'serie', 'vias', 'estilo', 'cor'].forEach(function (k) {
       var v = qs.get(k);
       if (!v) return;
       v.split(',').forEach(function (x) {
@@ -342,6 +343,13 @@
   }
 
   /* ---------------------------------------------------------------- página de busca */
+  // sem a quantidade de vias pedida, a busca mostra a mais próxima (preferindo a maior); aqui o texto do aviso
+  function viasAviso(r) {
+    var v = r && r.viasAprox;
+    if (!v) return '';
+    return 'Não temos ' + v.pedido + ' vias. ' + (v.maior ? 'Mostrando ' + v.usado + ' vias, a opção maior mais próxima.' : 'Mostrando ' + v.usado + ' vias, a opção mais próxima.');
+  }
+
   function paginaBusca() {
     var qs = new URLSearchParams(location.search);
     var q = qs.get('q') || '';
@@ -373,6 +381,8 @@
       var r = ConnectSearch.search(idx, q);
       cont.textContent = r.items.length ? r.items.length + (r.items.length === 1 ? ' resultado' : ' resultados') +
         ' para “' + q + '”' : 'Nenhum resultado para “' + q + '”';
+      var aviso = viasAviso(r);
+      if (aviso) cont.textContent = aviso + ' · ' + cont.textContent.replace(/ para “.*$/, '');
       if (inte) inte.textContent = r.parsed.amb ?
         '“Macho/fêmea” pode indicar a carcaça ou o contato. Confira o produto pela foto e pela ficha.' : '';
       res.innerHTML = r.items.map(function (x) {
@@ -632,47 +642,75 @@
   }
 
 
-  /* ---------------------------------------------------------------- prancha da home: conectores em rotação */
+  /* ---------------------------------------------------------------- prancha da home: conectores da série DT em rotação */
   function rotacaoHero() {
     var fig = $('.sheet[data-rot]');
     if (!fig) return;
-    var itens;
-    try { itens = JSON.parse(fig.getAttribute('data-rot')); } catch (e) { return; }
-    if (!itens || itens.length < 2) return;
-    var foto = $('.sheet-photo', fig), img = $('img', foto), chamada = $('.callout', foto);
+    var pool;
+    try { pool = JSON.parse(fig.getAttribute('data-rot')); } catch (e) { return; }
+    if (!pool || pool.length < 2) { fig.classList.add('is-ready'); return; }
+    // sorteio a cada visita: 6 conectores da série DT; no máximo 1 por combinação de vias+estilo, para dar variedade
+    for (var k = pool.length - 1; k > 0; k--) { var r = Math.floor(Math.random() * (k + 1)), tmp = pool[k]; pool[k] = pool[r]; pool[r] = tmp; }
+    var vistos = {}, itens = [];
+    pool.forEach(function (x) { var c = x.v + '|' + x.e; if (itens.length < 6 && !vistos[c]) { vistos[c] = 1; itens.push(x); } });
+    pool.forEach(function (x) { if (itens.length < 6 && itens.indexOf(x) < 0) itens.push(x); });
+
+    function dados(x) {
+      var base = BASE + 'assets/img/' + x.slug + '/1-', fm = '.webp';
+      var srcset = x.w.map(function (w) { return base + w + fm + ' ' + w + 'w'; }).join(', ');
+      return { src: base + x.w[x.w.length - 1] + fm, srcset: srcset, wmax: x.w[x.w.length - 1],
+        txt: (x.e || 'Conector') + (x.v ? ' de ' + x.v + ' vias' : ''),
+        folio: 'FOLHA DT' + (x.v ? ' / ' + (x.v < 10 ? '0' : '') + x.v : ''), href: BASE + 'produto/' + x.slug + '.html' };
+    }
+    var foto = $('.sheet-photo', fig), img = $('img', foto), chamada = $('.callout', foto), elo = $('.sheet-link', foto);
     var topo = $$('.sheet-meta', fig)[0].children[1];
     var pe = $('.sheet-foot', fig), pn = $('.mono', pe), sub = $('small', pe);
     var base = $('.sheet-meta.bottom', fig).children;
-    var pontos = $$('.sheet-dots button', fig);
+    var caixa = $('.sheet-dots', fig);
+    caixa.innerHTML = itens.map(function (x, i) {
+      return '<button type="button" data-i="' + i + '" aria-label="Ver ' + esc(x.pn) + '"' + (i === 0 ? ' aria-current="true"' : '') + '></button>';
+    }).join('');
+    var pontos = $$('button', caixa);
     var atual = 0, tmr = null, ocupado = false, parado = false;
     var reduz = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    itens.forEach(function (x, i) { if (i) { var pre = new Image(); pre.srcset = x.srcset; pre.src = x.src; } });
+    itens.forEach(function (x, i) { if (i) { var d = dados(x), pre = new Image(); pre.srcset = d.srcset; pre.src = d.src; } });
+
+    // pn do rodapé vira link para a ficha
+    var linkPn = document.createElement('a'); linkPn.className = 'mono'; linkPn.setAttribute('translate', 'no');
+    pn.parentNode.replaceChild(linkPn, pn); pn = linkPn;
 
     function aplicar(x) {
-      img.srcset = x.srcset; img.src = x.src; img.width = x.w; img.height = Math.round(x.w * 0.75); img.alt = x.alt;
-      chamada.textContent = x.txt;
+      var d = dados(x);
+      img.srcset = d.srcset; img.src = d.src; img.width = d.wmax; img.height = Math.round(d.wmax * 0.75); img.alt = x.alt;
+      chamada.textContent = d.txt;
       foto.setAttribute('data-ax', x.ax); foto.setAttribute('data-ay', x.ay);
       topo.textContent = 'REF. ' + x.pn + ' · VISTA 01';
-      pn.textContent = x.pn; sub.textContent = x.sub;
-      base[0].textContent = x.sistema; base[1].textContent = x.folio;
+      pn.textContent = x.pn; pn.href = d.href; elo.href = d.href; elo.setAttribute('aria-label', 'Ver ficha de ' + x.pn);
+      sub.textContent = x.sub;
+      base[0].textContent = x.sis; base[1].textContent = d.folio;
     }
+    function quandoPronta(fn) {
+      var feito = false, uma = function () { if (!feito) { feito = true; fn(); } };
+      if (img.decode) img.decode().then(uma, uma); else { img.onload = uma; img.onerror = uma; }
+      setTimeout(uma, 2500);
+    }
+    // primeira imagem: sem animação de troca, só mostra quando carregou (evita piscar o conector fixo do HTML)
+    aplicar(itens[0]);
+    quandoPronta(function () { fig.classList.add('is-ready'); desenharCotas(); });
+
     function ir(i) {
       if (ocupado || i === atual) return;
       ocupado = true; atual = i;
-      pontos.forEach(function (b, k) { if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+      pontos.forEach(function (b, n) { if (n === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
       fig.classList.add('is-swap');
       setTimeout(function () {
         aplicar(itens[i]);
-        var fim = function () {
+        quandoPronta(function () {
           fig.classList.remove('is-swap');
           fig.classList.add('is-draw');
           desenharCotas();
           setTimeout(function () { fig.classList.remove('is-draw'); ocupado = false; }, 800);
-        };
-        // decode() só resolve quando a NOVA imagem carregou (img.complete ainda vale para a antiga logo após trocar o src)
-        var feito = false, uma = function () { if (!feito) { feito = true; fim(); } };
-        if (img.decode) img.decode().then(uma, uma); else { img.onload = uma; img.onerror = uma; }
-        setTimeout(uma, 2500);
+        });
       }, reduz ? 0 : 220);
     }
     function proximo() { if (!parado && !document.hidden) ir((atual + 1) % itens.length); }
@@ -686,6 +724,43 @@
     fig.addEventListener('focusin', function () { parado = true; });
     fig.addEventListener('focusout', function () { parado = false; });
     ligar();
+  }
+
+
+  /* ---------------------------------------------------------------- menu: séries (desktop) e menu do celular */
+  function menus() {
+    var caixa = $('.nav-series');
+    if (caixa) {
+      var btn = $('.nav-series-btn', caixa), tAbrir = null, tFechar = null;
+      var abrir = function () { clearTimeout(tFechar); caixa.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); };
+      var fechar = function () { caixa.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); };
+      caixa.addEventListener('mouseenter', function () { clearTimeout(tFechar); tAbrir = setTimeout(abrir, 80); });
+      caixa.addEventListener('mouseleave', function () { clearTimeout(tAbrir); tFechar = setTimeout(fechar, 160); });
+      btn.addEventListener('click', function () { caixa.classList.contains('open') ? fechar() : abrir(); });
+      caixa.addEventListener('focusout', function (e) { if (!caixa.contains(e.relatedTarget)) fechar(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { fechar(); } });
+      document.addEventListener('click', function (e) { if (!caixa.contains(e.target)) fechar(); });
+    }
+    var bm = $('[data-menu]'), mm = $('#menu-mobile');
+    if (bm && mm) bm.addEventListener('click', function () {
+      var aberto = !mm.hidden; mm.hidden = aberto;
+      bm.setAttribute('aria-expanded', aberto ? 'false' : 'true'); bm.setAttribute('aria-label', aberto ? 'Abrir menu' : 'Fechar menu');
+    });
+  }
+
+
+  /* ---------------------------------------------------------------- movimento: entrada da página e seções que surgem ao rolar */
+  function movimento() {
+    var reduz = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduz) return;
+    var raiz = document.documentElement; raiz.classList.add('js-anim');
+    $$('.product-card').forEach(function (c, i) { c.style.setProperty('--i', Math.min(i, 12)); });
+    if (!('IntersectionObserver' in window)) return;
+    var alvos = $$('main > section, main .band, .help-band, .site-footer').filter(function (e) { return e.getBoundingClientRect().top > window.innerHeight * 0.9; });
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    alvos.forEach(function (e) { e.classList.add('reveal'); io.observe(e); });
   }
 
   /* ---------------------------------------------------------------- iniciar */
@@ -702,6 +777,8 @@
     if (VIEW === 'lista') paginaLista(false);
     if (VIEW === 'impressao') paginaLista(true);
     desenharCotas();
+    menus();
+    movimento();
     if (VIEW === 'inicio') rotacaoHero();
     var t;
     window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(desenharCotas, 150); });

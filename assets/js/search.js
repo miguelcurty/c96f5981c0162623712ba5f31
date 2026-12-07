@@ -45,7 +45,7 @@
     [/arruela|washer/, ['arruela']],
     [/conector|carcaca|housing/, ['conector']]
   ];
-  var VIAS_RE = /\b(2|3|4|6|8|12)\s*(vias?|pinos?|furos?|polos?|fios?|caminhos?|cavidades?|posicoes?|posicoes)?\b/;
+  var VIAS_RE = /\b(\d{1,3})\s*(vias?|pinos?|furos?|polos?|fios?|caminhos?|cavidades?|posicoes?)\b|\b(2|3|4|6|8|12)\b/;
   var AWG_RE = /\b(10|12|14|16|18|20|22)\s*(awg)?\b/;
 
   function parse(q) {
@@ -60,7 +60,7 @@
     if (mv) {
       var antes = n.slice(0, mv.index).trim();
       var comPalavra = !!mv[2];
-      if (comPalavra || !/[a-z]/.test(antes)) out.vias = Number(mv[1]);
+      if (comPalavra || !/[a-z]/.test(antes)) out.vias = Number(mv[1] || mv[3]);
     }
     var ma = n.match(/\b(10|12|14|16|18|20|22)\s*awg\b/);
     if (ma) out.bitola = ma[1];
@@ -90,7 +90,7 @@
       out.code = compact(trem);
     } else {
       var cand = normalize(raw).split(' ').filter(function (x) {
-        return /\d/.test(x) && x.length >= 3 && !/^\d+(vias?|pinos?|furos?|polos?|fios?|awg)$/.test(x);
+        return /\d/.test(x) && x.length >= 3 && x !== String(out.vias) && !/^\d+(vias?|pinos?|furos?|polos?|fios?|awg)$/.test(x);
       });
       out.code = cand.length ? compact(cand.join('')) : '';
     }
@@ -189,11 +189,38 @@
       var s = scoreItem(items[i], p, codeQ);
       if (s > 0) scored.push({ it: items[i], s: s });
     }
+    var viasAprox = null;
+    if (!scored.length && p.vias) {
+      // não existe conector com essa quantidade de vias (com os demais critérios): oferece a mais próxima,
+      // dando preferência à MAIOR (31 para quem pediu 30), porque sobra uma via e não falta nenhuma
+      var q2 = JSON.parse(JSON.stringify(p)); q2.vias = null;
+      // o número de vias pedido (ex.: "30") não pode ficar como termo livre obrigatório
+      q2.terms = q2.terms.filter(function (t) { return t !== String(p.vias) && !/^(vias?|pinos?|furos?|polos?|fios?|caminhos?|cavidades?|posicoes?)$/.test(t); });
+      var vs = {};
+      for (var a = 0; a < items.length; a++) {
+        var v = Number(items[a].v);
+        if (!p.tipos.length && items[a].t !== 'conector') continue;   // sem pedir tipo, a aproximação vale só para conectores
+        if (v > 0 && scoreItem(items[a], q2, codeQ) >= 0) vs[v] = 1;   // 0 = sem outro critério, mas não excluído
+      }
+      var lista = Object.keys(vs).map(Number).sort(function (x, y) { return x - y; });
+      var alvo = null;
+      for (var b = 0; b < lista.length; b++) if (lista[b] > p.vias) { alvo = lista[b]; break; }
+      if (alvo === null) for (var c = lista.length - 1; c >= 0; c--) if (lista[c] < p.vias) { alvo = lista[c]; break; }
+      if (alvo !== null) {
+        var p3 = JSON.parse(JSON.stringify(p)); p3.vias = alvo; p3.terms = q2.terms;
+        for (var k = 0; k < items.length; k++) {
+          if (!p.tipos.length && items[k].t !== 'conector') continue;
+          var s3 = scoreItem(items[k], p3, codeQ);
+          if (s3 > 0) scored.push({ it: items[k], s: s3 });
+        }
+        viasAprox = { pedido: p.vias, usado: alvo, maior: alvo > p.vias };
+      }
+    }
     scored.sort(function (a, b) { return b.s - a.s || (a.it.p < b.it.p ? -1 : 1); });
     var melhor = scored.length ? scored[0].s : 0;
     var typo = codeQ && scored.length > 0 && melhor < 100 && scored[0].s >= 26;
     var out = {
-      parsed: p, typo: typo,
+      parsed: p, typo: typo, viasAprox: viasAprox,
       items: scored.map(function (x) { return x.it; }),
       scores: scored.map(function (x) { return x.s; })
     };
