@@ -615,19 +615,77 @@
       var iw = img.naturalWidth * escala, ih = img.naturalHeight * escala;
       var ox = ir.left - r.left + (ir.width - iw) / 2, oy = ir.top - r.top + (ir.height - ih) / 2;
       svg.setAttribute('viewBox', '0 0 ' + r.width + ' ' + r.height);
-      // âncoras conferidas na foto do DT04-08PA (a = carcaça, b = guia de encaixe)
-      var pontos = [[0.31, 0.56]];
+      // âncora da linha de chamada: cada conector traz a sua (data-ax/data-ay, fração da foto); padrão = carcaça do DT04-08PA
+      var ax = parseFloat(stage.getAttribute('data-ax')), ay = parseFloat(stage.getAttribute('data-ay'));
+      var pontos = [[isNaN(ax) ? 0.31 : ax, isNaN(ay) ? 0.56 : ay]];
       svg.innerHTML = marcas.map(function (marca, i) {
         var b = marca.getBoundingClientRect();
         var x1 = i ? b.left - r.left : b.right - r.left;
         var y1 = i ? b.top - r.top : b.bottom - r.top;
         var pt = pontos[i] || pontos[0];
         var x2 = ox + pt[0] * iw, y2 = oy + pt[1] * ih;
-        return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 +
+        return '<line pathLength="1" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 +
           '" stroke="currentColor" stroke-width="1"/><circle cx="' + x2 + '" cy="' + y2 +
           '" r="2.5" fill="currentColor"/>';
       }).join('');
     });
+  }
+
+
+  /* ---------------------------------------------------------------- prancha da home: conectores em rotação */
+  function rotacaoHero() {
+    var fig = $('.sheet[data-rot]');
+    if (!fig) return;
+    var itens;
+    try { itens = JSON.parse(fig.getAttribute('data-rot')); } catch (e) { return; }
+    if (!itens || itens.length < 2) return;
+    var foto = $('.sheet-photo', fig), img = $('img', foto), chamada = $('.callout', foto);
+    var topo = $$('.sheet-meta', fig)[0].children[1];
+    var pe = $('.sheet-foot', fig), pn = $('.mono', pe), sub = $('small', pe);
+    var base = $('.sheet-meta.bottom', fig).children;
+    var pontos = $$('.sheet-dots button', fig);
+    var atual = 0, tmr = null, ocupado = false, parado = false;
+    var reduz = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    itens.forEach(function (x, i) { if (i) { var pre = new Image(); pre.srcset = x.srcset; pre.src = x.src; } });
+
+    function aplicar(x) {
+      img.srcset = x.srcset; img.src = x.src; img.width = x.w; img.height = Math.round(x.w * 0.75); img.alt = x.alt;
+      chamada.textContent = x.txt;
+      foto.setAttribute('data-ax', x.ax); foto.setAttribute('data-ay', x.ay);
+      topo.textContent = 'REF. ' + x.pn + ' · VISTA 01';
+      pn.textContent = x.pn; sub.textContent = x.sub;
+      base[0].textContent = x.sistema; base[1].textContent = x.folio;
+    }
+    function ir(i) {
+      if (ocupado || i === atual) return;
+      ocupado = true; atual = i;
+      pontos.forEach(function (b, k) { if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+      fig.classList.add('is-swap');
+      setTimeout(function () {
+        aplicar(itens[i]);
+        var fim = function () {
+          fig.classList.remove('is-swap');
+          fig.classList.add('is-draw');
+          desenharCotas();
+          setTimeout(function () { fig.classList.remove('is-draw'); ocupado = false; }, 800);
+        };
+        // decode() só resolve quando a NOVA imagem carregou (img.complete ainda vale para a antiga logo após trocar o src)
+        var feito = false, uma = function () { if (!feito) { feito = true; fim(); } };
+        if (img.decode) img.decode().then(uma, uma); else { img.onload = uma; img.onerror = uma; }
+        setTimeout(uma, 2500);
+      }, reduz ? 0 : 220);
+    }
+    function proximo() { if (!parado && !document.hidden) ir((atual + 1) % itens.length); }
+    function ligar() { if (!reduz && !tmr) tmr = setInterval(proximo, 5500); }
+    function desligar() { clearInterval(tmr); tmr = null; }
+    pontos.forEach(function (b) {
+      b.addEventListener('click', function () { desligar(); ir(Number(b.getAttribute('data-i'))); ligar(); });
+    });
+    fig.addEventListener('mouseenter', function () { parado = true; });
+    fig.addEventListener('mouseleave', function () { parado = false; });
+    fig.addEventListener('focusin', function () { parado = true; });
+    fig.addEventListener('focusout', function () { parado = false; });
+    ligar();
   }
 
   /* ---------------------------------------------------------------- iniciar */
@@ -644,6 +702,7 @@
     if (VIEW === 'lista') paginaLista(false);
     if (VIEW === 'impressao') paginaLista(true);
     desenharCotas();
+    if (VIEW === 'inicio') rotacaoHero();
     var t;
     window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(desenharCotas, 150); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(desenharCotas);

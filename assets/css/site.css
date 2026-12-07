@@ -90,3 +90,18 @@ body { text-rendering: optimizeLegibility; }
 .print-page { padding-bottom: 48px; }
 .print-actions { display: flex; gap: 12px; margin-top: 24px; }
 @media print { .print-actions, .no-print { display: none !important; } }
+
+/* prancha da home: conectores em rotação (troca suave; a linha de chamada se desenha de novo a cada conector) */
+.sheet[data-rot] .sheet-photo img, .sheet[data-rot] .callout, .sheet[data-rot] .sheet-foot, .sheet[data-rot] .sheet-meta span, .sheet[data-rot] .leader-svg { transition: opacity .22s ease, transform .22s ease; }
+.sheet.is-swap .sheet-photo img { opacity: 0; transform: translateY(6px) scale(.985); }
+.sheet.is-swap .callout, .sheet.is-swap .leader-svg, .sheet.is-swap .sheet-foot, .sheet.is-swap .sheet-meta span { opacity: 0; }
+.sheet.is-draw .leader-svg line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: linha-chamada .55s .1s ease-out forwards; }
+.sheet.is-draw .leader-svg circle { opacity: 0; animation: ponto-chamada .2s .55s ease-out forwards; }
+@keyframes linha-chamada { to { stroke-dashoffset: 0; } }
+@keyframes ponto-chamada { to { opacity: 1; } }
+.sheet-dots { display: flex; justify-content: center; gap: 2px; padding-top: 6px; }
+.sheet-dots button { width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.sheet-dots button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--color-line); transition: background .2s, transform .2s; }
+.sheet-dots button[aria-current="true"]::before { background: var(--color-accent-2); transform: scale(1.35); }
+.sheet-dots button:focus-visible { outline: 2px solid var(--color-accent-2); outline-offset: 0; border-radius: 6px; }
+.search-hint .link { margin-left: 8px; white-space: nowrap; }
