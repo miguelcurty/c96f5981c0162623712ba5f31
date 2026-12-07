@@ -411,7 +411,7 @@
     });
     $$('.face-btn').forEach(function (b) {
       b.addEventListener('click', function () {
-        location.href = BASE + 'serie/dt/produtos.html?vias=' + b.getAttribute('data-vias');
+        location.href = BASE + 'serie/dt/produtos.html?cat=Conectores&vias=' + b.getAttribute('data-vias');
       });
     });
 
@@ -577,7 +577,7 @@
       if (b.dataset.ligado) return;
       b.dataset.ligado = '1';
       b.addEventListener('click', function () {
-        location.href = BASE + 'serie/dt/produtos.html?vias=' + b.getAttribute('data-vias');
+        location.href = BASE + 'serie/dt/produtos.html?cat=Conectores&vias=' + b.getAttribute('data-vias');
       });
     });
   }
