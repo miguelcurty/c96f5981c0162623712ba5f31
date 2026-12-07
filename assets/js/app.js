@@ -243,6 +243,16 @@
     if (!alvo || !campo || !window.ConnectSearch || !window.BUSCA) return;
     var idx = indiceBusca();
     var tmr;
+    // teclado: seta para baixo/cima percorre as sugestões; Esc fecha e volta ao campo
+    campo.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' && !alvo.hidden) { var a = $('a', alvo); if (a) { e.preventDefault(); a.focus(); } }
+    });
+    alvo.addEventListener('keydown', function (e) {
+      var links = $$('a', alvo), i = links.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); (links[i + 1] || links[0]).focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (i <= 0) campo.focus(); else links[i - 1].focus(); }
+      else if (e.key === 'Escape') { alvo.hidden = true; campo.focus(); }
+    });
     campo.addEventListener('input', function () {
       clearTimeout(tmr);
       var q = campo.value.trim();

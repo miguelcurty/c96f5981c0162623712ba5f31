@@ -40,7 +40,7 @@
     [/tampa|dust cap|cap/, ['tampa']],
     [/selo|seal/, ['selo']],
     [/junta|gasket|oring/, ['junta']],
-    [/ferramenta|tool|alicate|crimpadora/, ['ferramenta']],
+    [/ferramenta|tool|alicate|crimpad(?:ora|eira|or)|crimpagem|extrator|saca\s*pino/, ['ferramenta']],
     [/porca|nut/, ['porca']],
     [/arruela|washer/, ['arruela']],
     [/conector|carcaca|housing/, ['conector']]
@@ -216,7 +216,8 @@
         viasAprox = { pedido: p.vias, usado: alvo, maior: alvo > p.vias };
       }
     }
-    scored.sort(function (a, b) { return b.s - a.s || (a.it.p < b.it.p ? -1 : 1); });
+    scored.forEach(function (x) { x.o = x.s + (x.it.t === 'conector' ? 3 : 0); });   // empate: conectores antes de acessórios
+    scored.sort(function (a, b) { return b.o - a.o || b.s - a.s || (a.it.p < b.it.p ? -1 : 1); });
     var melhor = scored.length ? scored[0].s : 0;
     var typo = codeQ && scored.length > 0 && melhor < 100 && scored[0].s >= 26;
     var out = {
