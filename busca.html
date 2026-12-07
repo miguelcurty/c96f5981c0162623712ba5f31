@@ -24,7 +24,16 @@
 <main id="principal" class="wrap">
 <div class="listing-title"><h1>Busca.</h1>
 <p class="muted mt-sm">Código ou descrição — “DT04-08PA”, “dt0408pa”, “8 vias cinza fêmea”.</p></div>
+<div class="listing-layout" id="busca-layout" hidden><aside class="filters" id="filtros" aria-label="Filtrar resultados"></aside>
 <section aria-label="Resultados da busca">
+<div class="listing-toolbar"><p id="result-count-filtro" aria-live="polite"></p>
+<button class="btn filter-mobile" type="button" data-toggle-filters aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M6 12h12M9 19h6"/></svg>Filtros</button>
+<label class="field small"><span class="visually-hidden">Ordenar resultados</span>
+<select data-sort aria-label="Ordenar resultados"><option value="relevance">Relevância</option>
+<option value="pn">Código A–Z</option><option value="vias">Menos vias</option></select></label></div>
+<div class="cards" id="results-filtrados"></div>
+</section></div>
+<section aria-label="Resultados da busca" id="busca-simples">
 <div class="search-status"><p id="result-count" aria-live="polite">Digite um código ou uma descrição.</p>
 <p id="interpretation" class="small muted" aria-live="polite"></p></div>
 <div class="cards" id="results"></div>
@@ -32,7 +41,7 @@
 <p>Confira os caracteres ou procure pelo número de vias. Se preferir, mande uma foto da peça.</p>
 <div class="suggestions" id="sugestoes-lista"></div>
 <a class="btn primary mt" href="https://wa.me/5548999757159?text=Olá, Connect Import. Não sei o código do conector. Posso enviar a foto da peça?" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 1-13 8l-5 2 1.8-5A9 9 0 1 1 21 11Z"/><path d="M8 9h8M8 13h5"/></svg>Enviar uma foto pelo WhatsApp</a>
-<a class="link mt-sm" href="serie/dt/produtos.html">Explorar conectores DT <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div>
+<a class="link mt-sm" href="catalogo.html">Ver o catálogo completo <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div>
 </section></main>
 <section class="help-band"><div class="wrap spread">
 <div><h2>Não sabe o código?</h2><p class="muted mt-sm">Envie uma foto do conector para a Connect.</p></div>

@@ -290,14 +290,19 @@
   }
 
   /* ---------------------------------------------------------------- página de produtos */
-  function filtros() {
+  function filtros(idLista) {
+    var painel = $('#filtros');
+    var lista = idLista || 'results';
+    var jaLigado = !!window.__filtrosLigados;   // botões globais (abrir, Esc, ordenar) só uma vez; o painel pode ser refeito a cada busca
+    window.__filtrosLigados = true;
     var caixas = $$('#filtros input[type=checkbox]');
     var vazio = $('#empty');
     function marcados(nome) {
       return caixas.filter(function (c) { return c.name === nome && c.checked; }).map(function (c) { return c.value; });
     }
     var GRUPOS = [['serie', 'serie'], ['cat', 'categoria'], ['vias', 'vias'], ['estilo', 'estilo'], ['cor', 'cor']];
-    var cartoes = $$('#results .product-card');
+    var cartoes = $$('#' + lista + ' .product-card');
+    cartoes.forEach(function (c, i) { if (c.dataset.ord === undefined) c.dataset.ord = i; });   // ordem original = relevância
     // contador ao lado de cada opção
     caixas.forEach(function (c) {
       var lab = c.closest('label'); if (!lab || lab.querySelector('.n')) return;
@@ -325,9 +330,9 @@
         if (lab) lab.classList.toggle('off', c.disabled);
       });
       var txt = n + (n === 1 ? ' produto' : ' produtos');
-      $('#result-count').textContent = txt;
+      var rc = $('#result-count-filtro') || $('#result-count'); if (rc) rc.textContent = txt;
       var ver = $('[data-ver-resultados]'); if (ver) ver.textContent = n ? 'Ver ' + txt : 'Nenhum produto';
-      if (vazio) vazio.hidden = n > 0;
+      if (vazio && lista === 'results') vazio.hidden = n > 0;
       var u = new URL(location.href);
       GRUPOS.forEach(function (g) {
         if (sel[g[0]].length) u.searchParams.set(g[0], sel[g[0]].join(','));
@@ -336,24 +341,27 @@
       try { history.replaceState(null, '', u); } catch (e) { }
     }
     caixas.forEach(function (c) { c.addEventListener('change', aplicar); });
+    window.__aplicarFiltros = aplicar;
     $$('[data-clear]').forEach(function (b) {
+      if (b.dataset.lig) return; b.dataset.lig = '1';
       b.addEventListener('click', function () {
-        caixas.forEach(function (c) { c.checked = false; });
-        aplicar();
+        $$('#filtros input[type=checkbox]').forEach(function (c) { c.checked = false; });
+        window.__aplicarFiltros();
       });
     });
     var ordenar = $('[data-sort]');
-    if (ordenar) ordenar.addEventListener('change', function () {
-      var cont = $('#results');
+    if (ordenar && !jaLigado) ordenar.addEventListener('change', function () {
+      var cont = $('#' + lista);
       var cards = $$('.product-card', cont);
-      if (ordenar.value === 'pn') cards.sort(function (a, b) { return a.dataset.pn.localeCompare(b.dataset.pn); });
+      if (ordenar.value === 'relevance') cards.sort(function (a, b) { return a.dataset.ord - b.dataset.ord; });
+      else if (ordenar.value === 'pn') cards.sort(function (a, b) { return a.dataset.pn.localeCompare(b.dataset.pn); });
       else if (ordenar.value === 'vias') cards.sort(function (a, b) {
         return (Number(a.dataset.vias) || 99) - (Number(b.dataset.vias) || 99) || a.dataset.pn.localeCompare(b.dataset.pn);
       });
       cards.forEach(function (c) { cont.appendChild(c); });
     });
-    var botaoFiltros = $('[data-toggle-filters]'), painel = $('#filtros');
-    if (painel) {
+    var botaoFiltros = $('[data-toggle-filters]');
+    if (painel && !$('.filters-bar', painel)) {
       // celular: o painel vira uma gaveta em tela cheia, com botão fixo "Ver N produtos"
       var topo = document.createElement('div'); topo.className = 'filters-bar';
       topo.innerHTML = '<button type="button" class="btn quiet" data-fechar-filtros>Fechar</button>';
@@ -370,9 +378,12 @@
       if (abrir) { var f1 = $('input:not(:disabled)', painel); if (f1 && window.matchMedia('(max-width: 900px)').matches) f1.focus(); }
       else if (botaoFiltros) botaoFiltros.focus();
     }
-    if (botaoFiltros) botaoFiltros.addEventListener('click', function () { gaveta(!painel.classList.contains('open')); });
-    $$('[data-fechar-filtros]').forEach(function (b) { b.addEventListener('click', function () { gaveta(false); $('#titulo-lista').scrollIntoView({ block: 'start' }); }); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && painel && painel.classList.contains('open')) gaveta(false); });
+    window.__gaveta = gaveta;
+    $$('[data-fechar-filtros]').forEach(function (b) { b.addEventListener('click', function () { gaveta(false); var t = $('#titulo-lista') || $('h1'); if (t) t.scrollIntoView({ block: 'start' }); }); });
+    if (!jaLigado) {
+      if (botaoFiltros) botaoFiltros.addEventListener('click', function () { var pf = $('#filtros'); window.__gaveta(!pf.classList.contains('open')); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && painel && painel.classList.contains('open')) gaveta(false); });
+    }
     // parâmetros da URL (seletor de vias, busca guiada, links)
     var qs = new URLSearchParams(location.search);
     ['cat', 'serie', 'vias', 'estilo', 'cor'].forEach(function (k) {
@@ -428,15 +439,45 @@
       if (aviso) cont.textContent = aviso + ' · ' + cont.textContent.replace(/ para “.*$/, '');
       if (inte) inte.textContent = r.parsed.amb ?
         '“Macho/fêmea” pode indicar a carcaça ou o contato. Confira o produto pela foto e pela ficha.' : '';
-      res.innerHTML = r.items.map(function (x) {
+      var cartao = function (x) {
         var full = POR[x.p] || {};
-        return '<article class="product-card"><a class="card-photo" href="' + urlProduto({ s: x.s }) + '" aria-label="Ver ' + esc(x.p) + '">' +
+        return '<article class="product-card" data-pn="' + esc(x.p) + '" data-vias="' + (x.v || '') + '" data-estilo="' + esc(x.e || '') +
+          '" data-cor="' + esc(x.c || '') + '" data-categoria="' + esc(x.ca || '') + '" data-serie="' + esc(full.se || '') + '">' +
+          '<a class="card-photo" href="' + urlProduto({ s: x.s }) + '" aria-label="Ver ' + esc(x.p) + '">' +
           (full.i ? '<img class="card-img" src="' + foto({ s: x.s }, 1, 480) + '" srcset="' + foto({ s: x.s }, 1, 480) + ' 480w, ' +
             foto({ s: x.s }, 1, 960) + ' 960w" sizes="(max-width:600px) 92vw, 320px" width="960" height="720" alt="' + esc(x.d) + '" loading="lazy">' : '') +
           '</a><h3><a class="mono" translate="no" href="' + urlProduto({ s: x.s }) + '">' + esc(x.p) + '</a></h3>' +
           '<p>' + esc(x.d) + '</p><div class="card-actions"><a class="btn" href="' + urlProduto({ s: x.s }) + '">Ver ficha</a>' +
           '<button class="btn quiet" type="button" data-add="' + esc(x.p) + '">+ Lista</button></div></article>';
-      }).join('');
+      };
+      var layout = $('#busca-layout'), simples = $('#results'), filtrados = $('#results-filtrados'), painelF = $('#filtros');
+      if (r.items.length && layout && filtrados && painelF) {
+        // resultados no formato do catálogo: filtros por série, categoria, vias, carcaça e cor (só as opções que existem nesta busca)
+        var uniq = function (f) { var o = {}; r.items.forEach(function (x) { var v = f(x); if (v !== '' && v != null) o[v] = 1; }); return Object.keys(o); };
+        var grupo = function (nome, titulo, vals, grade) {
+          if (vals.length < 2) return '';
+          return '<fieldset class="filter-group"><legend>' + titulo + '</legend>' + (grade ? '<div class="check-grid">' : '') +
+            vals.map(function (v) { return '<label class="check"><input type="checkbox" name="' + nome + '" value="' + esc(v) + '">' + esc(v) + '</label>'; }).join('') +
+            (grade ? '</div>' : '') + '</fieldset>';
+        };
+        var ord = function (v) { return v.sort(function (x, y) { return String(x).localeCompare(String(y), 'pt-BR', { numeric: true }); }); };
+        painelF.innerHTML = '<div class="spread"><h3>Filtros</h3><button class="btn quiet" type="button" data-clear>Limpar</button></div>' +
+          grupo('serie', 'Série', ord(uniq(function (x) { return (POR[x.p] || {}).se; })), false) +
+          grupo('cat', 'Categoria', ord(uniq(function (x) { return x.ca; })), false) +
+          grupo('vias', 'Vias', ord(uniq(function (x) { return x.v ? String(x.v) : ''; })), true) +
+          grupo('estilo', 'Carcaça', ord(uniq(function (x) { return x.e; })), false) +
+          grupo('cor', 'Cor', ord(uniq(function (x) { return x.c; })), false);
+        painelF.dataset.ok = '';
+        filtrados.innerHTML = r.items.map(cartao).join('');
+        layout.hidden = false; simples.innerHTML = '';
+        // aviso de resultado (relevância fica na ordem da busca)
+        filtros('results-filtrados');
+        var rc = $('#result-count-filtro'); if (rc) rc.textContent = $$('#results-filtrados .product-card:not([hidden])').length + ' produtos';
+        var so = $('[data-sort]'); if (so) so.value = 'relevance';
+      } else {
+        if (layout) layout.hidden = true;
+        res.innerHTML = '';
+      }
       if (vazio) vazio.hidden = r.items.length > 0;
       var sug = $('#sugestoes-lista');
       if (sug) sug.innerHTML = (r.suggestions && r.suggestions.length) ?
