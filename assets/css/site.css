@@ -183,3 +183,45 @@ body { text-rendering: optimizeLegibility; }
 .zoom-scroll.real img.zoom-img { max-width: none; max-height: none; width: 1600px; height: auto; cursor: zoom-out; }
 .zoom-dica { margin: 0; padding: 10px 16px; text-align: center; border-top: 1px solid var(--color-line); }
 @media (max-width: 700px) { .zoom-scroll.real img.zoom-img { width: 1200px; } }
+
+/* ---- home: cartões de série; páginas de série: arranjos de vias ---- */
+.serie-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.serie-card { display: flex; flex-direction: column; gap: 8px; padding: 20px; border: 1px solid var(--color-line); border-radius: 12px; background: #fff; text-decoration: none; color: inherit; transition: transform .2s ease, box-shadow .2s ease, border-color .2s; }
+.serie-card:hover, .serie-card:focus-visible { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(20,30,45,.12); border-color: var(--color-accent-2); }
+.serie-card strong { font-size: 30px; letter-spacing: .02em; }
+.serie-card-txt { color: var(--color-muted, #4a5767); line-height: 1.5; flex: 1; }
+.serie-card-n { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 15px; color: var(--color-accent-2); }
+.via-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.via-chip { display: inline-flex; flex-direction: column; min-width: 96px; padding: 12px 16px; border: 1px solid var(--color-line); border-radius: 10px; background: #fff; text-decoration: none; color: inherit; transition: border-color .2s, transform .2s; }
+.via-chip:hover, .via-chip:focus-visible { border-color: var(--color-accent-2); transform: translateY(-2px); }
+.via-chip strong { font-size: 26px; line-height: 1.1; }
+.via-chip span { font-size: 13px; color: var(--color-muted, #4a5767); }
+
+/* ---- revisão visual (07/12): cartões de série e cabeçalho de série ---- */
+@media (min-width: 1024px) { .serie-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; } }
+.serie-card { padding: 24px; border-radius: 6px; gap: 0; border-top: 3px solid var(--color-line); }
+.serie-card strong { font: 600 38px/1 var(--font-code); letter-spacing: -.03em; margin-bottom: 18px; }
+.serie-card-txt { font-size: 16px; margin-bottom: 24px; }
+.serie-card-n { font: 600 13px/1 var(--font-code); color: var(--color-accent-2-ink); }
+.serie-card:hover, .serie-card:focus-visible { transform: none; border-top-color: var(--color-accent-2); box-shadow: 0 18px 36px -26px rgba(23,38,53,.35); }
+@media (min-width: 600px) and (max-width: 1023px) {
+  .serie-grid { grid-template-columns: 1fr 1fr; }
+  .serie-card:last-child:nth-child(odd) { grid-column: 1 / -1; display: grid; grid-template-columns: 120px 1fr auto; align-items: center; column-gap: 24px; }
+  .serie-card:last-child:nth-child(odd) strong, .serie-card:last-child:nth-child(odd) .serie-card-txt { margin-bottom: 0; }
+}
+.series-hero { align-items: start; gap: 64px; }
+.series-hero .facts { grid-template-columns: 1fr 1fr; gap: 0 32px; margin-top: 24px; border-top: 1px solid var(--color-line); }
+.series-hero .facts > div { padding: 14px 0; border-bottom: 1px solid var(--color-grid); }
+.series-hero .facts dt { font: 400 11px/1.4 var(--font-code); letter-spacing: .08em; text-transform: uppercase; }
+.series-hero .facts dd { font-size: 24px; margin-top: 4px; }
+.series-hero .sheet { box-shadow: 0 30px 60px -45px rgba(23,38,53,.55); }
+@media (max-width: 599px) { .series-hero .facts { gap: 0 16px; } .series-hero .facts dd { font-size: 18px; } .series-hero .sheet { margin-top: 28px; } }
+@media (min-width: 901px) {
+  .series-hero--sem-foto { display: block; }
+  .series-hero--sem-foto > div { display: grid; grid-template-columns: minmax(0, 1fr) 380px; column-gap: 80px; }
+  .series-hero--sem-foto > div > * { grid-column: 1; }
+  .series-hero--sem-foto .facts { grid-column: 2; grid-row: 1 / 6; margin: 0; grid-template-columns: 1fr; border-top: 2px solid var(--color-ink); align-self: stretch; }
+  .series-hero--sem-foto .facts > div { display: flex; justify-content: space-between; align-items: baseline; }
+  .series-hero--sem-foto .facts dd { font-size: 22px; margin: 0; text-align: right; }
+  .series-hero--sem-foto .btn { justify-self: start; }
+}

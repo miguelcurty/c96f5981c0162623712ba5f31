@@ -133,7 +133,7 @@
 
   function vazioHtml() {
     return '<div class="empty"><h2>Sua lista está vazia.</h2><p>Adicione produtos e informe as quantidades para pedir um orçamento.</p>' +
-      '<a class="btn primary" href="' + BASE + 'serie/dt/produtos.html">Explorar conectores DT</a></div>';
+      '<a class="btn primary" href="' + BASE + 'catalogo.html">Ver o catálogo</a></div>';
   }
 
   function mostrarGaveta() {
@@ -754,10 +754,11 @@
     var pool;
     try { pool = JSON.parse(fig.getAttribute('data-rot')); } catch (e) { return; }
     if (!pool || pool.length < 2) { fig.classList.add('is-ready'); return; }
-    // sorteio a cada visita: 6 conectores da série DT; no máximo 1 por combinação de vias+estilo, para dar variedade
+    // sorteio a cada visita: até 6 conectores. Na home, de séries diferentes (uma de cada série primeiro); numa série, variedade de vias/carcaça
     for (var k = pool.length - 1; k > 0; k--) { var r = Math.floor(Math.random() * (k + 1)), tmp = pool[k]; pool[k] = pool[r]; pool[r] = tmp; }
-    var vistos = {}, itens = [];
-    pool.forEach(function (x) { var c = x.v + '|' + x.e; if (itens.length < 6 && !vistos[c]) { vistos[c] = 1; itens.push(x); } });
+    var itens = [], usadoSerie = {}, usadoComb = {};
+    pool.forEach(function (x) { if (itens.length < 6 && !usadoSerie[x.se]) { usadoSerie[x.se] = 1; usadoComb[x.v + '|' + x.e] = 1; itens.push(x); } });
+    pool.forEach(function (x) { var c = x.v + '|' + x.e; if (itens.length < 6 && itens.indexOf(x) < 0 && !usadoComb[c]) { usadoComb[c] = 1; itens.push(x); } });
     pool.forEach(function (x) { if (itens.length < 6 && itens.indexOf(x) < 0) itens.push(x); });
 
     function dados(x) {
@@ -765,10 +766,10 @@
       var srcset = x.w.map(function (w) { return base + w + fm + ' ' + w + 'w'; }).join(', ');
       return { src: base + x.w[x.w.length - 1] + fm, srcset: srcset, wmax: x.w[x.w.length - 1],
         txt: (x.e || 'Conector') + (x.v ? ' de ' + x.v + ' vias' : ''),
-        folio: 'FOLHA DT' + (x.v ? ' / ' + (x.v < 10 ? '0' : '') + x.v : ''), href: BASE + 'produto/' + x.slug + '.html' };
+        folio: 'FOLHA ' + (x.se || 'DEUTSCH') + (x.v ? ' / ' + (x.v < 10 ? '0' : '') + x.v : ''), href: BASE + 'produto/' + x.slug + '.html' };
     }
     var foto = $('.sheet-photo', fig), img = $('img', foto), chamada = $('.callout', foto), elo = $('.sheet-link', foto);
-    var topo = $$('.sheet-meta', fig)[0].children[1];
+    var topo = $$('.sheet-meta', fig)[0].children[1], meta0 = $$('.sheet-meta', fig)[0].children[0];
     var pe = $('.sheet-foot', fig), pn = $('.mono', pe), sub = $('small', pe);
     var base = $('.sheet-meta.bottom', fig).children;
     var caixa = $('.sheet-dots', fig);
@@ -790,6 +791,7 @@
       chamada.textContent = d.txt;
       foto.setAttribute('data-ax', x.ax); foto.setAttribute('data-ay', x.ay);
       topo.textContent = 'REF. ' + x.pn + ' · VISTA 01';
+      if (meta0) meta0.textContent = 'DEUTSCH / ' + (x.se || '');
       pn.textContent = x.pn; pn.href = d.href; elo.href = d.href; elo.setAttribute('aria-label', 'Ver ficha de ' + x.pn);
       sub.textContent = x.sub;
       base[0].textContent = x.sis; base[1].textContent = d.folio;
@@ -884,7 +886,7 @@
     desenharCotas();
     menus();
     movimento();
-    if (VIEW === 'inicio') rotacaoHero();
+    if (VIEW === 'inicio' || VIEW === 'serie') rotacaoHero();
     var t;
     window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(desenharCotas, 150); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(desenharCotas);
