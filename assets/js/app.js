@@ -505,12 +505,33 @@
       });
     });
     $$('[data-zoom]').forEach(function (b) {
-      b.addEventListener('click', function () {
+      var abrir = function () {
         var s = document.body.getAttribute('data-slug');
         var pn = document.body.getAttribute('data-pn');
-        abrirDialogo(pn + ' · inspeção da imagem',
-          '<div class="zoom-scroll"><img src="' + BASE + 'assets/img/' + s + '/' + v + '-1600.webp" width="1600" height="1200" alt="Fotografia ampliada de ' + esc(pn) + '"></div>', 'zoom');
-      });
+        // a foto aberta agora (v) e o maior tamanho que existir (alguns produtos só têm 960 px)
+        abrirDialogo(pn + ' · foto ampliada',
+          '<div class="zoom-scroll" data-zs><img class="zoom-img" src="' + BASE + 'assets/img/' + s + '/' + v + '-1600.webp" alt="Fotografia ampliada de ' + esc(pn) + '"></div>' +
+          '<p class="zoom-dica small muted">Clique na foto para ver em tamanho real. Clique de novo para voltar.</p>', 'zoom');
+        var zs = $('[data-zs]'), zi = zs && $('img', zs);
+        if (!zi) return;
+        zi.addEventListener('error', function () {
+          if (zi.dataset.fb) return; zi.dataset.fb = '1';
+          zi.src = BASE + 'assets/img/' + s + '/' + v + '-960.webp';
+        });
+        zi.addEventListener('click', function (e) {
+          var ampliado = zs.classList.toggle('real');
+          if (ampliado) {
+            // centraliza no ponto clicado (ou no centro) ao passar para o tamanho real
+            var r = zi.getBoundingClientRect(), fx = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) || 0.5, fy = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) || 0.5;
+            requestAnimationFrame(function () {
+              zs.scrollLeft = fx * zi.scrollWidth - zs.clientWidth / 2;
+              zs.scrollTop = fy * zi.scrollHeight - zs.clientHeight / 2;
+            });
+          } else { zs.scrollLeft = 0; zs.scrollTop = 0; }
+        });
+      };
+      b.addEventListener('click', abrir);
+      b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(); } });
     });
     $$('[data-copy-pn]').forEach(function (b) {
       b.addEventListener('click', function () {

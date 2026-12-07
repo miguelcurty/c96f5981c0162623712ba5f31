@@ -174,3 +174,12 @@ body { text-rendering: optimizeLegibility; }
   .check-grid { grid-template-columns: repeat(4, 1fr); }
   .check { min-height: 44px; }
 }
+
+/* ampliar foto: abre ajustada à janela (a foto inteira aparece); clique alterna para tamanho real */
+.dialog.zoom { width: min(1100px, calc(100vw - 24px)); }
+.zoom-scroll { display: grid; place-items: center; overflow: auto; max-height: calc(100dvh - 190px); min-height: 280px; background: #f3f6fa; padding: 12px; }
+.zoom-scroll img.zoom-img { max-width: 100%; max-height: calc(100dvh - 220px); width: auto; height: auto; cursor: zoom-in; display: block; }
+.zoom-scroll.real { place-items: start; padding: 0; }
+.zoom-scroll.real img.zoom-img { max-width: none; max-height: none; width: 1600px; height: auto; cursor: zoom-out; }
+.zoom-dica { margin: 0; padding: 10px 16px; text-align: center; border-top: 1px solid var(--color-line); }
+@media (max-width: 700px) { .zoom-scroll.real img.zoom-img { width: 1200px; } }
