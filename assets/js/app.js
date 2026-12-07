@@ -296,24 +296,42 @@
     function marcados(nome) {
       return caixas.filter(function (c) { return c.name === nome && c.checked; }).map(function (c) { return c.value; });
     }
+    var GRUPOS = [['serie', 'serie'], ['cat', 'categoria'], ['vias', 'vias'], ['estilo', 'estilo'], ['cor', 'cor']];
+    var cartoes = $$('#results .product-card');
+    // contador ao lado de cada opção
+    caixas.forEach(function (c) {
+      var lab = c.closest('label'); if (!lab || lab.querySelector('.n')) return;
+      var sp = document.createElement('span'); sp.className = 'n'; lab.appendChild(sp);
+    });
+    function passa(c, sel, ignorar) {
+      for (var g = 0; g < GRUPOS.length; g++) {
+        var nome = GRUPOS[g][0];
+        if (nome === ignorar || !sel[nome].length) continue;
+        if (sel[nome].indexOf(c.dataset[GRUPOS[g][1]]) < 0) return false;
+      }
+      return true;
+    }
     function aplicar() {
-      var cat = marcados('cat'), via = marcados('vias'), est = marcados('estilo'), cor = marcados('cor'), ser = marcados('serie');
+      var sel = {}; GRUPOS.forEach(function (g) { sel[g[0]] = marcados(g[0]); });
       var n = 0;
-      $$('#results .product-card').forEach(function (c) {
-        var ok = (!cat.length || cat.indexOf(c.dataset.categoria) >= 0) &&
-          (!ser.length || ser.indexOf(c.dataset.serie) >= 0) &&
-          (!via.length || via.indexOf(c.dataset.vias) >= 0) &&
-          (!est.length || est.indexOf(c.dataset.estilo) >= 0) &&
-          (!cor.length || cor.indexOf(c.dataset.cor) >= 0);
-        c.hidden = !ok;
-        if (ok) n++;
+      cartoes.forEach(function (c) { var ok = passa(c, sel, null); c.hidden = !ok; if (ok) n++; });
+      // contagem por opção: quantos itens sobram se ESTA opção for marcada (os outros grupos continuam valendo)
+      caixas.forEach(function (c) {
+        var campo = GRUPOS.filter(function (g) { return g[0] === c.name; })[0][1], q = 0;
+        cartoes.forEach(function (k) { if (k.dataset[campo] === c.value && passa(k, sel, c.name)) q++; });
+        var lab = c.closest('label'), sp = lab && lab.querySelector('.n');
+        if (sp) sp.textContent = q;
+        c.disabled = (q === 0 && !c.checked);
+        if (lab) lab.classList.toggle('off', c.disabled);
       });
-      $('#result-count').textContent = n + (n === 1 ? ' produto' : ' produtos');
+      var txt = n + (n === 1 ? ' produto' : ' produtos');
+      $('#result-count').textContent = txt;
+      var ver = $('[data-ver-resultados]'); if (ver) ver.textContent = n ? 'Ver ' + txt : 'Nenhum produto';
       if (vazio) vazio.hidden = n > 0;
       var u = new URL(location.href);
-      [['cat', cat], ['vias', via], ['estilo', est], ['cor', cor]].forEach(function (par) {
-        if (par[1].length) u.searchParams.set(par[0], par[1].join(','));
-        else u.searchParams.delete(par[0]);
+      GRUPOS.forEach(function (g) {
+        if (sel[g[0]].length) u.searchParams.set(g[0], sel[g[0]].join(','));
+        else u.searchParams.delete(g[0]);
       });
       try { history.replaceState(null, '', u); } catch (e) { }
     }
@@ -334,12 +352,27 @@
       });
       cards.forEach(function (c) { cont.appendChild(c); });
     });
-    var botaoFiltros = $('[data-toggle-filters]');
-    if (botaoFiltros) botaoFiltros.addEventListener('click', function () {
-      var f = $('#filtros');
-      f.classList.toggle('open');
-      botaoFiltros.setAttribute('aria-expanded', f.classList.contains('open') ? 'true' : 'false');
-    });
+    var botaoFiltros = $('[data-toggle-filters]'), painel = $('#filtros');
+    if (painel) {
+      // celular: o painel vira uma gaveta em tela cheia, com botão fixo "Ver N produtos"
+      var topo = document.createElement('div'); topo.className = 'filters-bar';
+      topo.innerHTML = '<button type="button" class="btn quiet" data-fechar-filtros>Fechar</button>';
+      painel.insertBefore(topo, painel.firstChild);
+      var rodape = document.createElement('div'); rodape.className = 'filters-foot';
+      rodape.innerHTML = '<button type="button" class="btn primary" data-ver-resultados data-fechar-filtros>Ver produtos</button>';
+      painel.appendChild(rodape);
+    }
+    function gaveta(abrir) {
+      if (!painel) return;
+      painel.classList.toggle('open', abrir);
+      document.body.classList.toggle('filters-lock', abrir && window.matchMedia('(max-width: 900px)').matches);
+      if (botaoFiltros) botaoFiltros.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+      if (abrir) { var f1 = $('input:not(:disabled)', painel); if (f1 && window.matchMedia('(max-width: 900px)').matches) f1.focus(); }
+      else if (botaoFiltros) botaoFiltros.focus();
+    }
+    if (botaoFiltros) botaoFiltros.addEventListener('click', function () { gaveta(!painel.classList.contains('open')); });
+    $$('[data-fechar-filtros]').forEach(function (b) { b.addEventListener('click', function () { gaveta(false); $('#titulo-lista').scrollIntoView({ block: 'start' }); }); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && painel && painel.classList.contains('open')) gaveta(false); });
     // parâmetros da URL (seletor de vias, busca guiada, links)
     var qs = new URLSearchParams(location.search);
     ['cat', 'serie', 'vias', 'estilo', 'cor'].forEach(function (k) {
