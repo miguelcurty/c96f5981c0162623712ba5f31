@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lista para orçamento | Connect Import</title><meta name="description" content="Lista de peças para orçamento com envio por WhatsApp e e-mail.">
+<meta name="theme-color" content="#FFFFFF"><meta name="robots" content="noindex,nofollow">
+<link rel="preload" as="font" href="assets/fonts/source-sans-3.woff2" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/tokens.css"><link rel="stylesheet" href="assets/css/components.css">
+<link rel="stylesheet" href="assets/css/refinamentos.css"><link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/print.css">
+<script defer src="assets/data/catalogo.js"></script>
+<script defer src="assets/data/busca.js"></script>
+<script defer src="assets/js/search.js"></script><script defer src="assets/js/app.js"></script>
+</head><body data-view="lista" data-base=""><a class="skip" href="#principal">Ir para o conteúdo</a>
+<header class="site-header"><div class="wrap header-main">
+<div><a class="brand" href="index.html" aria-label="Connect Import — início"><img src="assets/connect-original.png" width="256" height="53" alt="Connect Import"></a><p class="brand-caption">Distribuidor Autorizado TE Connectivity</p></div>
+<nav class="desktop-nav" aria-label="Principal"><a href="serie/dt.html">Série DT</a><a href="serie/dt/produtos.html">Conectores</a><a href="index.html#seletor">Como escolher</a><a href="https://connectimport.com.br/" target="_blank" rel="noopener">A Connect</a></nav>
+<button class="btn header-list" data-open-list><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01"/></svg>Lista <span class="count" data-count>0</span></button>
+<button class="menu-toggle icon-btn" data-menu aria-label="Abrir menu" aria-expanded="false">Menu <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+</div>
+<div class="search-strip"><div class="wrap"><div class="search-area"><form class="search-box" role="search" action="busca.html" method="get"><label class="visually-hidden" for="busca">Buscar código ou descrição</label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="busca" name="q" type="search" value="" placeholder="Código ou descrição…" autocomplete="off" spellcheck="false" aria-expanded="false" aria-controls="sugestoes"><button class="btn primary" type="submit">Buscar</button></form><div id="sugestoes" class="search-panel" hidden></div></div>
+<a class="link" href="https://wa.me/5548999757159?text=Olá, Connect Import. Não sei o código do conector. Posso enviar a foto da peça?" target="_blank" rel="noopener">Não sei o código <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></div>
+</header>
+<nav class="wrap breadcrumb" aria-label="Caminho"><a href="index.html">Início</a><span aria-hidden="true">/</span><span aria-current="page">Lista de pedido</span></nav>
+<main id="principal" class="wrap list-page">
+<div class="print-head"><div><a class="print-brand" href="index.html" aria-label="Connect Import — início"><img src="assets/connect-original.png" width="256" height="53" alt="Connect Import"></a><p class="mt-sm">Distribuidor Autorizado TE Connectivity<br>(48) 99975-7159<br>contato@connectimport.com.br</p></div>
+<div class="print-title"><h1>Lista para orçamento</h1><p>Catálogo DEUTSCH / TE Connectivity</p><p>Emissão: <span data-date></span></p></div></div>
+<div class="section-head"><div><h2>Confira os códigos e as quantidades antes de enviar.</h2></div>
+<div class="row"><a class="btn" href="lista-impressao.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 13h12v8H6Z"/></svg>Versão A4</a>
+<button class="btn" type="button" data-print><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 13h12v8H6Z"/></svg>Imprimir</button></div></div>
+<div class="list-page-grid">
+<section aria-label="Itens da lista"><p class="print-meta" data-print-meta hidden></p>
+<div data-list-items><div class="empty"><h2>Sua lista está vazia.</h2>
+<p>Adicione produtos e informe as quantidades para pedir um orçamento.</p>
+<a class="btn primary" href="serie/dt/produtos.html">Explorar conectores DT</a></div></div>
+<div class="list-fields">
+<div class="field"><label for="customer-name">Nome <span class="muted">(opcional)</span></label>
+<input class="input" id="customer-name" name="name" autocomplete="given-name" data-customer="name" maxlength="120"></div>
+<div class="field"><label for="customer-company">Empresa <span class="muted">(opcional)</span></label>
+<input class="input" id="customer-company" name="company" autocomplete="organization" data-customer="company" maxlength="120"></div>
+<div class="field"><label for="customer-city">Cidade <span class="muted">(opcional)</span></label>
+<input class="input" id="customer-city" name="city" autocomplete="address-level2" data-customer="city" maxlength="120"></div>
+<div class="field wide"><label for="general-note">Observação geral <span class="muted">(opcional)</span></label>
+<textarea id="general-note" name="observation" data-customer="note" maxlength="600"></textarea></div>
+</div>
+<div class="print-totals" data-totals>0 códigos na lista · sem valores comerciais</div>
+<p class="alert mt">Os componentes relacionados são itens separados. Esta lista é uma solicitação de orçamento,
+não uma confirmação de compra.</p>
+<p class="print-end">Connect Import · (48) 99975-7159 · contato@connectimport.com.br</p></section>
+<aside class="summary no-print"><h2>Enviar à Connect.</h2>
+<p class="small muted mt-sm">WhatsApp e e-mail abrem com a mensagem preenchida. O envio é feito por você.</p>
+<div data-channels></div>
+<button class="btn full" type="button" data-share><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 14 4-4M8 16l-2 2a3 3 0 0 1-4-4l5-5a3 3 0 0 1 4 0M16 8l2-2a3 3 0 0 1 4 4l-5 5a3 3 0 0 1-4 0"/></svg>Copiar link com fotos</button>
+<p class="small muted mt-sm">O link inclui itens e observações. Nome, empresa e cidade ficam só na mensagem.</p>
+<details class="mt-sm"><summary class="link">Conferir mensagem</summary><pre class="message-preview" data-message></pre></details>
+<p class="alert warning small mt-sm" data-limit hidden>Lista longa para um único link. Copie a mensagem e envie o PDF pelo aplicativo.</p>
+<button class="btn quiet full" type="button" data-copy-message>Copiar mensagem</button></aside>
+</div></main>
+<footer class="site-footer"><div class="wrap">
+<div class="footer-top"><a class="brand" href="index.html" aria-label="Connect Import — início"><img src="assets/connect-original.png" width="256" height="53" alt="Connect Import"></a><div class="footer-links"><a href="tel:+5548999757159">(48) 99975-7159</a><a href="mailto:contato@connectimport.com.br">contato@connectimport.com.br</a></div></div>
+<div class="footer-bottom"><span>Connect Import · Catálogo DEUTSCH / TE Connectivity</span><a href="https://connectimport.com.br/privacidade.html" target="_blank" rel="noopener">Privacidade</a></div>
+</div></footer>
+<nav class="mobile-bar" aria-label="Contato e lista">
+<button data-open-list><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01"/></svg><span>Lista</span><span class="count" data-count>0</span></button>
+<a class="wa" href="https://wa.me/5548999757159?text=Olá, Connect Import. Gostaria de ajuda com conectores DEUTSCH." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 1-13 8l-5 2 1.8-5A9 9 0 1 1 21 11Z"/><path d="M8 9h8M8 13h5"/></svg>WhatsApp</a>
+<a href="tel:+5548999757159"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 2a14 14 0 0 1-7-7l2-2Z"/></svg>Ligar</a></nav><div id="overlay" class="dialog" aria-hidden="true"></div><div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<noscript><p class="no-js wrap">Ative o JavaScript para usar a busca e a lista de pedido. Para falar com a Connect, ligue (48) 99975-7159.</p></noscript>
+</body></html>

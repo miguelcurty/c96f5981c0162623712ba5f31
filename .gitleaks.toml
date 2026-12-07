@@ -1,0 +1,5 @@
+[extend]
+useDefault = true
+[allowlist]
+description = "Índice de busca do catálogo: tokens são part numbers, não segredos"
+paths = ['''assets/data/busca\.(json|js)$''']

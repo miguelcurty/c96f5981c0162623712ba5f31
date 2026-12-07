@@ -1,0 +1,20 @@
+@font-face{font-family:'Source Sans 3';src:url('../fonts/source-sans-3.woff2') format('woff2'),url('../fonts/source-sans-3.ttf') format('truetype');font-weight:200 900;font-display:swap}
+@font-face{font-family:'IBM Plex Mono';src:url('../fonts/ibm-plex-mono.woff2') format('woff2'),url('../fonts/ibm-plex-mono.ttf') format('truetype');font-weight:400;font-display:swap}
+:root{
+ --color-paper:#FFFFFF;--color-ink:#172635;--color-muted:#52616B;--color-surface:#F3F6F8;--color-line:#CED6DC;--color-control:#778691;--color-grid:#E7EDF2;
+ --color-accent:#1759B8;--color-accent-hover:#10458F;--color-accent-active:#0C3978;--color-tint:#EDF4FF;--color-on-accent:#FFFFFF;
+ --color-accent-2:#E98300;--color-accent-2-ink:#A85A00;--color-accent-2-tint:#FFF4E4;--color-on-accent-2:#172635;
+ --color-error:#A52A2A;--color-error-bg:#FFF3F2;--color-success:#176347;--color-success-bg:#EDF7F2;--color-warning:#805000;--color-warning-bg:#FFF7E8;
+ --font-sans:'Source Sans 3',sans-serif;--font-code:'IBM Plex Mono',monospace;
+ --text-display:2.625rem;--lh-display:1.08;--text-h1:2.25rem;--lh-h1:1.14;--text-h2:1.875rem;--lh-h2:1.2;--text-h3:1.375rem;--lh-h3:1.25;
+ --text-body:1.0625rem;--lh-body:1.5;--text-data:1rem;--lh-data:1.5;--text-small:.875rem;--lh-small:1.45;--text-code:1.875rem;--lh-code:1.25;
+ --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;--space-10:40px;--space-12:48px;--space-16:64px;--space-20:80px;--space-24:96px;
+ --radius-sm:3px;--radius-control:4px;--radius-panel:6px;--line-thin:1px;--line-strong:2px;--shadow-overlay:0 20px 64px #17263526;--shadow-float:0 6px 24px #17263514;
+ --page-max:1312px;--gutter:20px;--grid-columns:4;--grid-gap:16px;--section-space:48px;--control-height:48px;--header-height:80px;--mobile-bar:72px;
+ --focus:3px solid var(--color-accent);--focus-offset:3px;--duration-press:120ms;--duration-ui:180ms;--duration-drawer:240ms;--ease-out:cubic-bezier(.23,1,.32,1);--ease-drawer:cubic-bezier(.32,.72,0,1);
+ --z-sticky:10;--z-mobile:20;--z-overlay:40;--z-toast:50;
+}
+@media(min-width:600px){:root{--gutter:24px;--grid-columns:8;--grid-gap:24px;--section-space:64px;--text-display:3.5rem;--text-h1:2.75rem;--text-h2:2.25rem;--text-code:2.5rem;--text-body:1.125rem}}
+@media(min-width:1024px){:root{--gutter:40px;--grid-columns:12;--text-display:4.75rem;--lh-display:1.04;--text-h1:3.5rem;--text-h2:2.5rem;--text-code:2.75rem;--section-space:80px}}
+@media(min-width:1440px){:root{--gutter:64px;--grid-gap:32px}}
+@media(prefers-reduced-motion:reduce){:root{--duration-press:0ms;--duration-ui:0ms;--duration-drawer:0ms}}

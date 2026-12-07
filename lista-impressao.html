@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lista para orçamento — impressão A4</title><meta name="description" content="Versão para impressão A4 da lista de orçamento.">
+<meta name="theme-color" content="#FFFFFF"><meta name="robots" content="noindex,nofollow">
+<link rel="preload" as="font" href="assets/fonts/source-sans-3.woff2" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/tokens.css"><link rel="stylesheet" href="assets/css/components.css">
+<link rel="stylesheet" href="assets/css/refinamentos.css"><link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/print.css">
+<script defer src="assets/data/catalogo.js"></script>
+<script defer src="assets/data/busca.js"></script>
+<script defer src="assets/js/search.js"></script><script defer src="assets/js/app.js"></script>
+</head><body data-view="impressao" data-base=""><a class="skip" href="#principal">Ir para o conteúdo</a>
+<div class="print-bar no-print"><a class="btn" href="lista.html">Voltar à lista</a>
+<button class="btn primary" type="button" data-print><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 13h12v8H6Z"/></svg>Imprimir / salvar PDF</button></div>
+<main id="principal" class="wrap print-page">
+<header class="print-head"><div><a class="print-brand" href="index.html" aria-label="Connect Import — início"><img src="assets/connect-original.png" width="256" height="53" alt="Connect Import"></a><p class="mt-sm">Distribuidor Autorizado TE Connectivity<br>(48) 99975-7159<br>contato@connectimport.com.br</p></div>
+<div class="print-title"><h1>Lista para orçamento</h1><p>Catálogo DEUTSCH / TE Connectivity</p>
+<p>Emissão: <span data-date></span></p></div></header>
+<p class="print-meta" data-print-meta></p>
+<div data-list-items><div class="empty"><h2>Sua lista está vazia.</h2>
+<p>Adicione produtos e informe as quantidades para pedir um orçamento.</p>
+<a class="btn primary" href="serie/dt/produtos.html">Explorar conectores DT</a></div></div>
+<div class="list-fields">
+<div class="field"><label for="customer-name">Nome <span class="muted">(opcional)</span></label>
+<input class="input" id="customer-name" name="name" autocomplete="given-name" data-customer="name" maxlength="120"></div>
+<div class="field"><label for="customer-company">Empresa <span class="muted">(opcional)</span></label>
+<input class="input" id="customer-company" name="company" autocomplete="organization" data-customer="company" maxlength="120"></div>
+<div class="field"><label for="customer-city">Cidade <span class="muted">(opcional)</span></label>
+<input class="input" id="customer-city" name="city" autocomplete="address-level2" data-customer="city" maxlength="120"></div>
+<div class="field wide"><label for="general-note">Observação geral <span class="muted">(opcional)</span></label>
+<textarea id="general-note" name="observation" data-customer="note" maxlength="600"></textarea></div>
+</div>
+<div class="print-totals" data-totals>0 códigos na lista · sem valores comerciais</div>
+<p class="alert mt">Os componentes relacionados são itens separados. Esta lista é uma solicitação de orçamento,
+não uma confirmação de compra.</p>
+<p class="print-end">Connect Import · (48) 99975-7159 · contato@connectimport.com.br</p>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<noscript><p class="no-js wrap">Ative o JavaScript para usar a busca e a lista de pedido. Para falar com a Connect, ligue (48) 99975-7159.</p></noscript>
+</body></html>
