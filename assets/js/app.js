@@ -166,7 +166,7 @@
     var linhas = p.x.map(function (q, i) {
       var c = POR[q];
       if (!c) return '';
-      var num = i < 2 ? qtd : '';
+      var num = (p.xq && p.xq[c.p]) || (i < 2 ? qtd : '');
       return '<div class="kit-row"><input id="kit-' + i + '" name="kit" type="checkbox" value="' + esc(c.p) + '" aria-label="Incluir ' + esc(c.p) + '">' +
         (c.i ? '<img class="related-thumb" src="' + foto(c, 1, 480) + '" width="480" height="360" alt="' + esc(c.d) + '">' : '<span class="thumb-empty"></span>') +
         '<div><label for="kit-' + i + '"><strong class="mono" translate="no">' + esc(c.p) + '</strong><p>' + esc(c.d) + '</p>' +
@@ -180,7 +180,7 @@
       ' ' + (qtd === 1 ? 'unidade adicionada' : 'unidades adicionadas') + ' à lista.</p></div></div>' +
       '<p class="small muted">Marque só o que você precisa. Componentes não inclusos na carcaça.</p>' +
       '<form id="kit-form">' + linhas +
-      '<p class="small muted mt-sm">A quantidade de terminais depende das cavidades ocupadas. Não calculo automaticamente.</p>' +
+      '<p class="small muted mt-sm">Quantidade sugerida = uma peça por cavidade. Ajuste se for usar menos cavidades.</p>' +
       '<div class="kit-acoes"><button class="btn primary full mt" type="submit">Adicionar componentes marcados</button>' +
       '<button class="btn quiet full mt-sm" type="button" data-pular>Continuar só com a carcaça</button></div></form>', 'kit');
   }
