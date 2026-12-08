@@ -345,8 +345,11 @@ select[data-sort] { min-width: 150px; }
 .error-page h1 { font-size: clamp(34px, 6vw, 56px); margin: 8px 0 0; }
 .error-page .search-area { max-width: 560px; }
 
-/* barra inferior: 4 itens sempre numa linha */
-.mobile-bar { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.mobile-bar > * { min-width: 0; }
+/* barra inferior: só no celular; 4 itens numa linha */
+@media (max-width: 599px) {
+  .mobile-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .mobile-bar > * { min-width: 0; }
+}
+@media (min-width: 600px) { .mobile-bar { display: none !important; } }
 
 .error-page .btn { margin: 0 12px 12px 0; }
