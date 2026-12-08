@@ -52,7 +52,7 @@
     var raw = String(q || '');
     var n = normalize(raw);
     var out = { q: raw, n: n, vias: null, cor: null, estilo: null, genero: null,
-      serie: null, tipos: [], bitola: null, amb: false, terms: [], code: '' };
+      serie: null, tipos: [], bitola: null, amb: false, terms: [], code: '', codeFull: '' };
     var tokens = n.split(' ').filter(function (t) { return t && !STOP.has(t); });
     out.terms = tokens;
 
@@ -81,6 +81,15 @@
     // termos livres: o que sobrou depois de tirar critérios e ruído
     var critPalavras = /^(vias?|pinos?|furos?|polos?|fios?|caminhos?|cavidades?|posicoes?|awg|bitola|cinza|gray|preto|black|verde|green|marrom|brown|azul|blue|vermelho|red|branco|white|natural|laranja|orange|amarelo|yellow|macho|femea|plug|plugue|receptaculo|tomada|soquete|socket|terminal|conector|carcaca|trava|wedgelock|cunha|bota|tampa|selo|junta|ferramenta|porca|arruela|backshell|dt|dtm|dtp|dthd|hd10|hd30|hdp20|hdp|drc|drb|aec)$/;
     out.terms = tokens.filter(function (t) { return !critPalavras.test(t); });
+
+    // código da busca inteira, compactado: tolera espaço e hífen ("HDP24 24 47 SE" → "hdp242447se",
+    // "dt04 08 pa" → "dt0408pa"). Só vale quando a busca parece código (prefixo letra+número) e não
+    // tem palavra de unidade ("21 vias hdp" não é código). O acerto exato vai ao topo no scoreItem.
+    var UNIDADE = /^(vias?|pinos?|furos?|polos?|fios?|caminhos?|cavidades?|posicoes?|awg|bitola)$/;
+    if (!tokens.some(function (t) { return UNIDADE.test(t); })) {
+      var cc = tokens.filter(function (t) { return !critPalavras.test(t); }).join('');
+      if (cc.length >= 4 && /^[a-z]{1,5}\d/.test(cc)) out.codeFull = cc;
+    }
 
     // candidato a código
     var trem = String(raw || '').trim();
@@ -127,6 +136,9 @@
   }
 
   function scoreItem(it, p, codeQ) {
+    // acerto exato do código compactado (sem espaço/hífen): vai ao topo e não é derrubado por
+    // nenhum outro critério (ex.: "hd34 18 8 se" não pode ser filtrado pelo "8" lido como vias)
+    if (codeQ && compact(it.p) === codeQ) return 300;
     var s = 0, hits = [];
     if (p.vias && Number(it.v) === p.vias) { s += 45; hits.push('vias'); }
     if (p.vias && Number(it.v) !== p.vias) return -1;
@@ -181,13 +193,21 @@
 
   function search(items, q) {
     var p = parse(q);
-    var codeQ = p.code;
+    var codeQ = p.codeFull || p.code;      // busca inteira compactada primeiro (tolera espaço/hífen)
     // "hdp20", "hd30", "dtm": nome de série não é part number — vira filtro, não código
     if (codeQ && p.serie && codeQ === p.serie) codeQ = '';
     var scored = [];
     for (var i = 0; i < items.length; i++) {
       var s = scoreItem(items[i], p, codeQ);
       if (s > 0) scored.push({ it: items[i], s: s });
+    }
+    // o "código" compactado não achou nada: a busca era descrição, não código (não perder o resultado)
+    if (!scored.length && p.codeFull && p.codeFull !== p.code) {
+      codeQ = p.code;
+      for (var i2 = 0; i2 < items.length; i2++) {
+        var s4 = scoreItem(items[i2], p, codeQ);
+        if (s4 > 0) scored.push({ it: items[i2], s: s4 });
+      }
     }
     var viasAprox = null;
     if (!scored.length && p.vias) {

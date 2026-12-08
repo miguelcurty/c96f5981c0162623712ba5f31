@@ -254,6 +254,21 @@
     return !!p && n(p).indexOf(n(q)) === 0;
   }
 
+  // código antigo (grafia que a TE não abre) → código atual do catálogo; vem de assets/data/aliases.js
+  function aliasDe(q) {
+    var A = window.ALIASES || {}, k = String(q || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!k) return null;
+    for (var c in A) {
+      if (c.toLowerCase().replace(/[^a-z0-9]/g, '') !== k) continue;
+      // quem digita exatamente o código atual não vê aviso de código antigo
+      return String(q).trim() === A[c].codigo ? null : A[c];
+    }
+    return null;
+  }
+  function avisoAlias(a) {
+    return a && a.codigo ? 'Código antigo: “' + a.codigo + '” é o código atual na TE.' : '';
+  }
+
   function prepararBusca() {
     var alvo = $('#sugestoes');
     var campo = $('#busca');
@@ -275,9 +290,10 @@
       var q = campo.value.trim();
       if (q.length < 2) { alvo.hidden = true; campo.setAttribute('aria-expanded', 'false'); return; }
       tmr = setTimeout(function () {
-        var r = ConnectSearch.search(idx, q);
+        var al = aliasDe(q);
+        var r = ConnectSearch.search(idx, al ? al.codigo : q);
         var top = r.items.slice(0, 5);
-        var h = '<p class="small muted">' + (viasAviso(r) || (r.typo && !comecaCom(r, q) ? 'Você quis dizer…' : r.items.length + (r.items.length === 1 ? ' correspondência' : ' correspondências'))) +
+        var h = '<p class="small muted">' + (avisoAlias(al) || viasAviso(r) || (r.typo && !comecaCom(r, q) ? 'Você quis dizer…' : r.items.length + (r.items.length === 1 ? ' correspondência' : ' correspondências'))) +
           (r.parsed.amb ? ' · confirme o tipo pela foto' : '') + '</p>';
         h += top.map(function (x) {
           var full = POR[x.p] || x;
@@ -489,10 +505,11 @@
         res.innerHTML = ''; if (vazio) vazio.hidden = true; return;
       }
       var eco = q.length > 60 ? q.slice(0, 60) + '…' : q;
-      var r = ConnectSearch.search(idx, q);
+      var al = aliasDe(q);
+      var r = ConnectSearch.search(idx, al ? al.codigo : q);
       cont.textContent = r.items.length ? r.items.length + (r.items.length === 1 ? ' resultado' : ' resultados') +
         ' para “' + eco + '”' : 'Nenhum resultado para “' + eco + '”';
-      var aviso = viasAviso(r);
+      var aviso = avisoAlias(al) || viasAviso(r);
       if (aviso) cont.textContent = aviso + ' · ' + cont.textContent.replace(/ para “.*$/, '');
       if (inte) inte.textContent = r.parsed.amb ?
         '“Macho/fêmea” pode indicar a carcaça ou o contato. Confira o produto pela foto e pela ficha.' : '';
