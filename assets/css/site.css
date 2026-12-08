@@ -276,3 +276,77 @@ details.filter-group[open] > :not(summary) { animation: pasta-abre .22s ease bot
 .comp-table td { font-weight: 400; white-space: normal; }
 .comp-table td:nth-child(2), .comp-table td:nth-child(4), .comp-table td:nth-child(5) { white-space: nowrap; }
 @media (max-width: 700px) { .comp-table { table-layout: auto; min-width: 560px; } }
+
+/* ---- correções de interface (varredura 07/12) ---- */
+.summary > .btn, .summary > details { display: flex; width: 100%; justify-content: center; margin: 12px 0 0; text-align: center; }
+.summary > details { display: block; text-align: left; }
+.empty .btn + .link { display: inline-block; margin-top: 12px; margin-left: 0; }
+.empty .btn, .empty .link { margin-right: 12px; }
+#result-count, .search-status p { overflow-wrap: anywhere; }
+select[data-sort] { min-width: 150px; }
+#kit-form .btn { position: relative; }
+.dialog.kit #kit-form > .btn.quiet { position: sticky; bottom: 0; background: #fff; }
+.zoom-scroll.real { display: block; max-width: 100%; }
+@media (max-width: 900px) {
+  .search-box .btn, .search-box button { min-height: 44px; }
+  .crumbs a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
+  .product-heading a, .card h3 a { display: inline-block; padding: 6px 0; }
+  .dialog.kit input[type=checkbox] { width: 24px; height: 24px; }
+  .dialog.kit .qty input, .dialog.kit input[type=number] { min-height: 44px; min-width: 72px; }
+}
+
+/* ---- 2a rodada de correções (varredura pessoas, 07/12) ---- */
+/* ordenar sem piscar */
+.cards.sem-anim .product-card { animation: none !important; }
+/* barra de ferramentas quebra em vez de cortar */
+.listing-toolbar { flex-wrap: wrap; row-gap: 8px; }
+.listing-toolbar select[data-sort] { min-width: 160px; max-width: 100%; }
+#result-count-filtro, #result-count { flex: 1 1 100%; white-space: nowrap; }
+@media (min-width: 601px) { #result-count-filtro, #result-count { flex: 0 1 auto; } }
+/* chips de filtro ativo */
+.chips-filtro { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 16px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px; border: 1px solid var(--color-line); border-radius: 999px; background: #fff; font: inherit; font-size: 14px; cursor: pointer; }
+.chip:hover { border-color: var(--color-accent-2); }
+.chip span[aria-hidden] { font-size: 16px; line-height: 1; color: var(--color-muted); }
+.chip-limpar { border-style: dashed; color: var(--color-accent-2-ink); font-weight: 600; }
+/* meta da prancha: em vez de cortar com …, quebra em duas linhas */
+@media (max-width: 700px) {
+  .sheet-meta { flex-wrap: wrap; row-gap: 2px; }
+  .sheet-meta span { white-space: normal; text-overflow: clip; overflow: visible; }
+}
+/* faixas e normas: a fonte vira linha pequena embaixo do valor */
+@media (max-width: 700px) {
+  .faixas-table tbody tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--color-grid); }
+  .faixas-table tbody th, .faixas-table tbody td { display: block; width: auto !important; border: 0; padding: 0; }
+  .faixas-table tbody td:nth-child(3) { font-size: 12px; margin-top: 2px; }
+}
+/* botão Menu: só o ícone em qualquer largura (o rótulo fica para leitor de tela) */
+.menu-toggle .menu-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.menu-toggle { width: 44px; height: 44px; padding: 0; justify-content: center; }
+/* gaveta de filtros vale até 900 px: fechada, escondida */
+@media (max-width: 900px) { .filters { display: none; } .filters.open { display: block; } }
+/* 'Complete o conjunto': rodapé fixo para as ações */
+.dialog.kit .dialog-body { padding-bottom: 0; }
+.dialog.kit #kit-form { display: flex; flex-direction: column; }
+.dialog.kit #kit-form .kit-acoes { position: sticky; bottom: 0; background: #fff; padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--color-line); margin-top: 8px; z-index: 2; }
+/* revelar mais rápido */
+.reveal { transition-duration: .35s; }
+/* 404 com cara do site: já tem CSS próprio */
+
+/* menu do celular com contagem */
+.mobile-series a { position: relative; flex-direction: column; gap: 2px; font-size: 15px; }
+.mobile-series a span { font-size: 12px; color: var(--color-muted); }
+/* fotos: fundo suave enquanto carregam (evita moldura branca) */
+.sheet-photo img, .card-img { background: var(--color-tint, #eef3f8); }
+/* barra inferior: 4 itens cabem em 320 px */
+.mobile-bar a, .mobile-bar button { min-width: 0; flex: 1 1 0; font-size: 12px; }
+
+.error-page { padding: 80px 0 120px; }
+.error-page h1 { font-size: clamp(34px, 6vw, 56px); margin: 8px 0 0; }
+.error-page .search-area { max-width: 560px; }
+
+/* barra inferior: 4 itens sempre numa linha */
+.mobile-bar { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mobile-bar > * { min-width: 0; }
+
+.error-page .btn { margin: 0 12px 12px 0; }

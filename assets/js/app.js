@@ -55,6 +55,16 @@
     catch (e) { storageOK = false; }
     contadores();
   }
+  window.addEventListener('storage', function (e) {
+    if (e.key !== CHAVE || !e.newValue) return;
+    try {
+      var o = JSON.parse(e.newValue);
+      state.items = limpar(o.items); state.note = String(o.note || '').slice(0, 600);
+      if (typeof paginaLista === 'function' && VIEW === 'lista') { redesenharListas(); contadores(); }
+      else contadores();
+    } catch (err) { }
+  });
+
   function contadores() {
     $$('[data-count]').forEach(function (el) { el.textContent = state.items.length; });
   }
@@ -171,8 +181,8 @@
       '<p class="small muted">Marque só o que você precisa. Componentes não inclusos na carcaça.</p>' +
       '<form id="kit-form">' + linhas +
       '<p class="small muted mt-sm">A quantidade de terminais depende das cavidades ocupadas. Não calculo automaticamente.</p>' +
-      '<button class="btn primary full mt" type="submit">Adicionar componentes marcados</button>' +
-      '<button class="btn quiet full mt-sm" type="button" data-pular>Continuar só com a carcaça</button></form>', 'kit');
+      '<div class="kit-acoes"><button class="btn primary full mt" type="submit">Adicionar componentes marcados</button>' +
+      '<button class="btn quiet full mt-sm" type="button" data-pular>Continuar só com a carcaça</button></div></form>', 'kit');
   }
 
   /* ---------------------------------------------------------------- mensagem */
@@ -238,6 +248,12 @@
     return IDX;
   }
 
+  function comecaCom(r, q) {
+    var n = function (s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
+    var p = r && r.items && r.items[0] && r.items[0].p;
+    return !!p && n(p).indexOf(n(q)) === 0;
+  }
+
   function prepararBusca() {
     var alvo = $('#sugestoes');
     var campo = $('#busca');
@@ -261,7 +277,7 @@
       tmr = setTimeout(function () {
         var r = ConnectSearch.search(idx, q);
         var top = r.items.slice(0, 5);
-        var h = '<p class="small muted">' + (viasAviso(r) || (r.typo ? 'Você quis dizer…' : r.items.length + (r.items.length === 1 ? ' correspondência' : ' correspondências'))) +
+        var h = '<p class="small muted">' + (viasAviso(r) || (r.typo && !comecaCom(r, q) ? 'Você quis dizer…' : r.items.length + (r.items.length === 1 ? ' correspondência' : ' correspondências'))) +
           (r.parsed.amb ? ' · confirme o tipo pela foto' : '') + '</p>';
         h += top.map(function (x) {
           var full = POR[x.p] || x;
@@ -288,6 +304,8 @@
     campo.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { alvo.hidden = true; campo.setAttribute('aria-expanded', 'false'); }
     });
+    var area = campo.closest('.search-area');
+    if (area) area.addEventListener('focusout', function (e) { if (!area.contains(e.relatedTarget)) { alvo.hidden = true; campo.setAttribute('aria-expanded', 'false'); } });
   }
 
   /* ---------------------------------------------------------------- página de produtos */
@@ -349,6 +367,17 @@
       });
       var txt = n + (n === 1 ? ' produto' : ' produtos');
       var rc = $('#result-count-filtro') || $('#result-count'); if (rc) rc.textContent = txt;
+      // resumo dos filtros ativos, visível fora da gaveta
+      var barra = $('#filtros-ativos');
+      if (!barra && rc && rc.parentNode) { barra = document.createElement('div'); barra.id = 'filtros-ativos'; barra.className = 'chips-filtro'; rc.parentNode.appendChild(barra); }
+      if (barra) {
+        var ativos = [];
+        GRUPOS.forEach(function (g) { sel[g[0]].forEach(function (v) { ativos.push([g[0], v]); }); });
+        barra.innerHTML = ativos.length ? ativos.map(function (p) {
+          return '<button type="button" class="chip" data-limpar-filtro="' + esc(p[0]) + '" data-valor="' + esc(p[1]) + '">' + esc(p[0] === 'serie' ? p[1] : p[1]) + ' <span aria-hidden="true">×</span><span class="visually-hidden">remover filtro</span></button>';
+        }).join('') + '<button type="button" class="chip chip-limpar" data-clear>Limpar filtros</button>' : '';
+        barra.hidden = !ativos.length;
+      }
       var ver = $('[data-ver-resultados]'); if (ver) ver.textContent = n ? 'Ver ' + txt : 'Nenhum produto';
       if (vazio && lista === 'results') vazio.hidden = n > 0;
       var u = new URL(location.href);
@@ -359,6 +388,13 @@
       try { history.replaceState(null, '', u); } catch (e) { }
     }
     caixas.forEach(function (c) { c.addEventListener('change', aplicar); });
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-limpar-filtro]');
+      if (!b) return;
+      var n = b.getAttribute('data-limpar-filtro'), v = b.getAttribute('data-valor');
+      $$('#filtros input[name="' + n + '"]').forEach(function (c) { if (c.value === v) c.checked = false; });
+      window.__aplicarFiltros && window.__aplicarFiltros();
+    });
     window.__aplicarFiltros = aplicar;
     $$('[data-clear]').forEach(function (b) {
       if (b.dataset.lig) return; b.dataset.lig = '1';
@@ -376,6 +412,8 @@
       else if (ordenar.value === 'vias') cards.sort(function (a, b) {
         return (Number(a.dataset.vias) || 99) - (Number(b.dataset.vias) || 99) || a.dataset.pn.localeCompare(b.dataset.pn);
       });
+      // reordenação não reexecuta a animação de entrada (evita a grade em branco por ~1,5 s)
+      cont.classList.add('sem-anim');
       cards.forEach(function (c) { cont.appendChild(c); });
     });
     var botaoFiltros = $('[data-toggle-filters]');
@@ -450,9 +488,10 @@
         cont.textContent = 'Digite um código ou uma descrição.';
         res.innerHTML = ''; if (vazio) vazio.hidden = true; return;
       }
+      var eco = q.length > 60 ? q.slice(0, 60) + '…' : q;
       var r = ConnectSearch.search(idx, q);
       cont.textContent = r.items.length ? r.items.length + (r.items.length === 1 ? ' resultado' : ' resultados') +
-        ' para “' + q + '”' : 'Nenhum resultado para “' + q + '”';
+        ' para “' + eco + '”' : 'Nenhum resultado para “' + eco + '”';
       var aviso = viasAviso(r);
       if (aviso) cont.textContent = aviso + ' · ' + cont.textContent.replace(/ para “.*$/, '');
       if (inte) inte.textContent = r.parsed.amb ?
@@ -520,6 +559,8 @@
           img.srcset = ss.join(', ');
         }
         $$('[data-view-photo]').forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+        var ref = $('.gallery-sheet .sheet-meta span:last-child'), pnx = document.body.getAttribute('data-pn');
+        if (ref && pnx) ref.textContent = 'REF. ' + pnx + ' · VISTA ' + (v < 10 ? '0' : '') + v;
       });
     });
     $$('[data-zoom]').forEach(function (b) {
@@ -529,7 +570,7 @@
         // a foto aberta agora (v) e o maior tamanho que existir (alguns produtos só têm 960 px)
         abrirDialogo(pn + ' · foto ampliada',
           '<div class="zoom-scroll" data-zs><img class="zoom-img" src="' + BASE + 'assets/img/' + s + '/' + v + '-1600.webp" alt="Fotografia ampliada de ' + esc(pn) + '"></div>' +
-          '<p class="zoom-dica small muted">Clique na foto para ver em tamanho real. Clique de novo para voltar.</p>', 'zoom');
+          '<p class="zoom-dica small muted">Toque na foto para ver em tamanho real; depois arraste para os lados. Toque de novo para voltar.</p>', 'zoom');
         var zs = $('[data-zs]'), zi = zs && $('img', zs);
         if (!zi) return;
         zi.addEventListener('error', function () {
@@ -537,7 +578,7 @@
           zi.src = BASE + 'assets/img/' + s + '/' + v + '-960.webp';
         });
         zi.addEventListener('click', function (e) {
-          var ampliado = zs.classList.toggle('real');
+          var ampliado = zs.classList.toggle('real'); var dk=$('.zoom-dica'); if (dk) dk.textContent = zs.classList.contains('real') ? 'Arraste a foto para ver os detalhes. Toque de novo para voltar.' : 'Toque na foto para ver em tamanho real; depois arraste para os lados. Toque de novo para voltar.';
           if (ampliado) {
             // centraliza no ponto clicado (ou no centro) ao passar para o tamanho real
             var r = zi.getBoundingClientRect(), fx = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) || 0.5, fy = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) || 0.5;
@@ -580,6 +621,7 @@
       if (!itens.length) return false;
       state.items = itens;
       state.note = String((o && o.note) || '').slice(0, 600);
+      salvar();
       return true;
     } catch (e) { return false; }
   }
@@ -590,6 +632,7 @@
     $$('[data-date]').forEach(function (el) {
       el.textContent = hoje.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
     });
+    if (location.hash.slice(0, 4) === '#v1=') $$('a[href*="lista-impressao"]').forEach(function (lk) { lk.href = lk.getAttribute('href').split('#')[0] + location.hash; });
     $$('[data-customer]').forEach(function (el) {
       el.value = state[el.getAttribute('data-customer')] || '';
       el.addEventListener('input', function () {
@@ -609,7 +652,7 @@
       if (e.target.closest('[data-copy-message]')) {
         (navigator.clipboard ? navigator.clipboard.writeText(mensagem()) : Promise.reject())
           .then(function () { toast('Mensagem copiada.'); })
-          .catch(function () { toast('Selecione a mensagem e copie.'); });
+          .catch(function () { (()=>{var d=document.querySelector('.summary details');if(d)d.open=true;})(); toast('Selecione a mensagem e copie.'); });
       }
       if (e.target.closest('[data-print]')) window.print();
     });
@@ -687,11 +730,21 @@
     if (form && t.type === 'submit') return;
   });
 
+  // ao sair do campo de quantidade, mostra exatamente o valor que vai na mensagem (inteiro de 1 a 99.999) e avisa se corrigiu
+  document.addEventListener('change', function (e) {
+    var campo = e.target;
+    if (!campo.hasAttribute || !campo.hasAttribute('data-qtd')) return;
+    var bruto = Number(campo.value), v = Math.max(1, Math.min(99999, Math.round(bruto) || 1));
+    if (String(v) !== String(campo.value).trim()) { campo.value = v; toast('Quantidade ajustada para ' + v + ' (de 1 a 99.999, número inteiro).'); }
+    var i = Number(campo.getAttribute('data-qtd'));
+    if (state.items[i]) { state.items[i].qty = v; salvar(); }
+  });
+
   document.addEventListener('input', function (e) {
     var campo = e.target;
     if (campo.hasAttribute('data-qtd')) {
       var i = Number(campo.getAttribute('data-qtd'));
-      var v = Math.max(1, Math.min(99999, Number(campo.value) || 1));
+      var v = Math.max(1, Math.min(99999, Math.round(Number(campo.value)) || 1));
       if (state.items[i]) { state.items[i].qty = v; salvar(); }
     }
     if (campo.hasAttribute('data-nota')) {
@@ -871,6 +924,10 @@
     if (bm && mm) bm.addEventListener('click', function () {
       var aberto = !mm.hidden; mm.hidden = aberto;
       bm.setAttribute('aria-expanded', aberto ? 'false' : 'true'); bm.setAttribute('aria-label', aberto ? 'Abrir menu' : 'Fechar menu');
+      if (!aberto) { var p1 = $('a,button', mm); if (p1) p1.focus(); }
+    });
+    if (mm) document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !mm.hidden) { mm.hidden = true; bm.setAttribute('aria-expanded', 'false'); bm.focus(); }
     });
   }
 
@@ -902,13 +959,18 @@
       if (v === null && g === null && i === null) { res.innerHTML = '<p class="muted">Preencha ao menos um campo para ver as séries compatíveis.</p>'; return; }
       var linhas = series.map(function (s) {
         var motivos = [], falhas = [];
-        if (v !== null) { if (v >= s.vmin && v <= s.vmax) motivos.push(v + (v === 1 ? ' via' : ' vias') + ' dentro de ' + s.vmin + (s.vmin === s.vmax ? '' : ' a ' + s.vmax)); else falhas.push('a série tem ' + s.vmin + (s.vmin === s.vmax ? '' : ' a ' + s.vmax) + ' vias'); }
+        if (v !== null) {
+          var naFaixa = v >= s.vmin && v <= s.vmax, noCatalogo = !!s.disp[String(v)];
+          if (naFaixa && noCatalogo) motivos.push(v + (v === 1 ? ' via' : ' vias') + ' disponível');
+          else if (naFaixa) falhas.push('a série aceita ' + v + ' vias, mas não há esse arranjo no catálogo da Connect');
+          else falhas.push('a série tem ' + s.vmin + (s.vmin === s.vmax ? '' : ' a ' + s.vmax) + ' vias');
+        }
         if (g !== null) { if (g >= s.amin && g <= s.amax) motivos.push(g + ' AWG dentro de ' + s.amin + ' a ' + s.amax + ' AWG'); else falhas.push('aceita fio de ' + s.amin + ' a ' + s.amax + ' AWG'); }
         if (i !== null) { if (i <= s.imax) motivos.push(fmt(i) + ' A cabe no contato (até ' + fmt(s.imax) + ' A)'); else falhas.push('chega a ' + fmt(s.imax) + ' A por contato'); }
         return { s: s, motivos: motivos, falhas: falhas };
       });
       var ok = linhas.filter(function (l) { return !l.falhas.length; });
-      var quase = linhas.filter(function (l) { return l.falhas.length === 1 && l.motivos.length; });
+      var quase = linhas.filter(function (l) { return l.falhas.length <= 1 && (l.motivos.length || l.falhas.length === 1); });
       var html = '';
       if (ok.length) {
         html += '<h3>' + (ok.length === 1 ? '1 série compatível' : ok.length + ' séries compatíveis') + '</h3><div class="e-cards">' + ok.map(function (l) { return cartao(l, true); }).join('') + '</div>';
