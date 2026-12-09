@@ -396,3 +396,17 @@ select[data-sort] { min-width: 150px; }
   border: 1px dashed var(--color-line); color: var(--color-muted); }
 .sheet-semfoto .mono { font-size: 24px; color: var(--color-ink); }
 .sheet-semfoto small { font-size: 14px; max-width: 36ch; }
+
+/* card sem foto oficial: desenho técnico da TE ou prancha quadriculada (nunca quadro vazio) */
+.card-desenho { position: relative; display: block; width: 100%; height: 100%; }
+.card-desenho img { width: 100%; height: 100%; object-fit: contain; padding: 8%; mix-blend-mode: multiply; }
+.card-desenho small { position: absolute; left: 12px; bottom: 10px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--color-muted, #5b6470); }
+.card-semfoto { display: grid; place-items: center; width: 100%; height: 100%; min-height: 100%; aspect-ratio: 4 / 3; padding: 8px;
+  background-image: linear-gradient(var(--color-line, #e3e6ea) 1px, transparent 1px), linear-gradient(90deg, var(--color-line, #e3e6ea) 1px, transparent 1px);
+  background-size: 20px 20px; }
+.card-semfoto small { font-size: 13px; line-height: 1.3; text-align: center; color: var(--color-muted, #5b6470); background: #fff; padding: 3px 8px; }
+@media (max-width: 600px) {
+  .card-desenho small { display: none; }
+  .card-desenho img { padding: 4%; }
+  .card-semfoto small { font-size: 11px; padding: 2px 4px; }
+}
