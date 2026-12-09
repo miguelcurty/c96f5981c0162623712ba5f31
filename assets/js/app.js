@@ -511,7 +511,7 @@
     });
     $$('.face-btn').forEach(function (b) {
       b.addEventListener('click', function () {
-        location.href = BASE + 'serie/dt/produtos.html?cat=Conectores&vias=' + b.getAttribute('data-vias');
+        location.href = BASE + 'catalogo.html?serie=DT&cat=Conectores&vias=' + b.getAttribute('data-vias');
       });
     });
 
@@ -737,7 +737,7 @@
       if (b.dataset.ligado) return;
       b.dataset.ligado = '1';
       b.addEventListener('click', function () {
-        location.href = BASE + 'serie/dt/produtos.html?cat=Conectores&vias=' + b.getAttribute('data-vias');
+        location.href = BASE + 'catalogo.html?serie=DT&cat=Conectores&vias=' + b.getAttribute('data-vias');
       });
     });
   }
@@ -1024,12 +1024,12 @@
       var s = l.s, v = num(ev.value), extra = '';
       var disp = Object.keys(s.disp).map(Number);
       if (v !== null && disp.length) {
-        if (s.disp[String(v)]) extra = '<p class="e-disp">No catálogo da Connect: ' + s.disp[String(v)] + (s.disp[String(v)] === 1 ? ' modelo' : ' modelos') + ' com ' + v + ' vias. <a class="link" href="' + BASE + 'serie/' + s.slug + '/produtos.html?cat=Conectores&vias=' + v + '">Ver</a></p>';
+        if (s.disp[String(v)]) extra = '<p class="e-disp">No catálogo da Connect: ' + s.disp[String(v)] + (s.disp[String(v)] === 1 ? ' modelo' : ' modelos') + ' com ' + v + ' vias. <a class="link" href="' + BASE + 'catalogo.html?serie=' + encodeURIComponent(s.s) + '&cat=Conectores&vias=' + v + '">Ver</a></p>';
         else {
           var maior = disp.filter(function (x) { return x > v; }).sort(function (a, b) { return a - b; })[0];
           var menor = disp.filter(function (x) { return x < v; }).sort(function (a, b) { return b - a; })[0];
           var viz = maior !== undefined ? maior : menor;
-          if (viz !== undefined) extra = '<p class="e-disp">Sem ' + v + ' vias no catálogo da Connect. Mais próxima: ' + viz + ' vias. <a class="link" href="' + BASE + 'serie/' + s.slug + '/produtos.html?cat=Conectores&vias=' + viz + '">Ver</a></p>';
+          if (viz !== undefined) extra = '<p class="e-disp">Sem ' + v + ' vias no catálogo da Connect. Mais próxima: ' + viz + ' vias. <a class="link" href="' + BASE + 'catalogo.html?serie=' + encodeURIComponent(s.s) + '&cat=Conectores&vias=' + viz + '">Ver</a></p>';
         }
       }
       var lis = (bom ? l.motivos : l.motivos.concat(l.falhas.map(function (f) { return 'mas ' + f; }))).map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('');
