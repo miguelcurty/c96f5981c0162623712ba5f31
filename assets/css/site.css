@@ -410,3 +410,27 @@ select[data-sort] { min-width: 150px; }
   .card-desenho img { padding: 4%; }
   .card-semfoto small { font-size: 11px; padding: 2px 4px; }
 }
+
+/* referências cruzadas de outras marcas (ficha) — mesma tabela de especificação, com coluna de copiar */
+.ref-table { table-layout: fixed; }
+.ref-table th, .ref-table td { padding: 12px 12px; }
+.ref-table thead th { width: auto; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--color-muted); font-weight: 600; }
+.ref-table tbody th { width: 22%; color: var(--color-ink); font-weight: 600; }
+.ref-table td .mono { font-size: 15px; }
+.ref-table td.ref-copiar { width: 112px; text-align: right; padding-right: 0; }
+.ref-table td .btn.quiet { padding: 0 4px; min-height: 40px; font-size: 14px; gap: 6px; }
+.ref-table td .btn.quiet svg { width: 16px; height: 16px; }
+@media (max-width: 599px) {
+  .ref-table thead { display: none; }
+  .ref-table, .ref-table tbody, .ref-table tr, .ref-table th, .ref-table td { display: block; width: auto; }
+  .ref-table tr { border-top: 1px solid var(--color-line); padding: 12px 0; }
+  .ref-table th, .ref-table td { border: 0; padding: 2px 0; }
+  .ref-table tbody th { width: auto; font-size: 15px; }
+  .ref-table td.ref-copiar { width: auto; text-align: left; padding-top: 8px; }
+}
+
+/* busca: "equivale a <código> (<marca>)" no resultado — o cliente digitou o código de outra marca */
+.card-ref { display: block; font-size: 14px; line-height: 1.4; color: var(--color-accent); margin-top: 6px; }
+.card-ref .mono { font-size: 14px; }
+.suggestion .card-ref { margin-top: 2px; }
+@media (max-width: 599px) { .card-ref, .card-ref .mono { font-size: 13px; } }

@@ -135,10 +135,31 @@
     return 2;
   }
 
-  function scoreItem(it, p, codeQ) {
+  // Referência cruzada de outra marca (Amphenol, Caterpillar, John Deere) → o produto Deutsch.
+  // it.r = [[código compactado, código como se escreve, marca], ...]. Devolve {i: índice, q: 3 exato / 2 prefixo / 1 aproximado}.
+  function refMatch(it, codeQ) {
+    if (!codeQ || !it.r || !it.r.length) return null;
+    var os = tolerancia(codeQ), pre = null, ia = -1, dmin = 99, i, c, d;
+    for (i = 0; i < it.r.length; i++) {
+      c = it.r[i][0];
+      if (c === codeQ) return { i: i, q: 3 };
+      if (!pre && codeQ.length >= 4 && c.indexOf(codeQ) === 0) pre = { i: i, q: 2 };
+      d = dl(codeQ, c, os);
+      if (d > 0 && d <= os && d < dmin) { dmin = d; ia = i; }
+    }
+    if (pre) return pre;
+    if (ia >= 0) return { i: ia, q: 1, d: dmin };
+    return null;
+  }
+
+  function scoreItem(it, p, codeQ, rm) {
     // acerto exato do código compactado (sem espaço/hífen): vai ao topo e não é derrubado por
     // nenhum outro critério (ex.: "hd34 18 8 se" não pode ser filtrado pelo "8" lido como vias)
     if (codeQ && compact(it.p) === codeQ) return 300;
+    // código de referência exato (57M7533, AT04-2P, 155-2270): mesma regra — vai ao topo, e o número do
+    // código não pode ser lido como vias nem como outro critério
+    if (rm === undefined) rm = refMatch(it, codeQ);
+    if (rm) return rm.q === 3 ? 295 : (rm.q === 2 ? 200 : 190 - rm.d * 10);
     var s = 0, hits = [];
     if (p.vias && Number(it.v) === p.vias) { s += 45; hits.push('vias'); }
     if (p.vias && Number(it.v) !== p.vias) return -1;
@@ -196,17 +217,19 @@
     var codeQ = p.codeFull || p.code;      // busca inteira compactada primeiro (tolera espaço/hífen)
     // "hdp20", "hd30", "dtm": nome de série não é part number — vira filtro, não código
     if (codeQ && p.serie && codeQ === p.serie) codeQ = '';
-    var scored = [];
+    var scored = [], refs = {};
     for (var i = 0; i < items.length; i++) {
-      var s = scoreItem(items[i], p, codeQ);
-      if (s > 0) scored.push({ it: items[i], s: s });
+      var rm = refMatch(items[i], codeQ);
+      var s = scoreItem(items[i], p, codeQ, rm);
+      if (s > 0) { scored.push({ it: items[i], s: s }); if (rm) refs[items[i].p] = rm; }
     }
     // o "código" compactado não achou nada: a busca era descrição, não código (não perder o resultado)
     if (!scored.length && p.codeFull && p.codeFull !== p.code) {
       codeQ = p.code;
       for (var i2 = 0; i2 < items.length; i2++) {
-        var s4 = scoreItem(items[i2], p, codeQ);
-        if (s4 > 0) scored.push({ it: items[i2], s: s4 });
+        var rm2 = refMatch(items[i2], codeQ);
+        var s4 = scoreItem(items[i2], p, codeQ, rm2);
+        if (s4 > 0) { scored.push({ it: items[i2], s: s4 }); if (rm2) refs[items[i2].p] = rm2; }
       }
     }
     var viasAprox = null;
@@ -236,6 +259,10 @@
         viasAprox = { pedido: p.vias, usado: alvo, maior: alvo > p.vias };
       }
     }
+    // código exato achado (PN ou referência): não mostrar junto produto trazido por código de outra marca "parecido"
+    // (57M7533 exato não pode vir acompanhado de outro conector por causa do 57M7535 — leva o cliente à peça errada)
+    if (scored.some(function (x) { return x.s >= 295; }))
+      scored = scored.filter(function (x) { var r = refs[x.it.p]; return x.s >= 295 || !(r && r.q === 1); });
     scored.forEach(function (x) { x.o = x.s + (x.it.t === 'conector' ? 3 : 0); });   // empate: conectores antes de acessórios
     scored.sort(function (a, b) { return b.o - a.o || b.s - a.s || (a.it.p < b.it.p ? -1 : 1); });
     var melhor = scored.length ? scored[0].s : 0;
@@ -243,7 +270,8 @@
     var out = {
       parsed: p, typo: typo, viasAprox: viasAprox,
       items: scored.map(function (x) { return x.it; }),
-      scores: scored.map(function (x) { return x.s; })
+      scores: scored.map(function (x) { return x.s; }),
+      refMap: refs                       // pn → {i, q}: qual código de outra marca trouxe o produto
     };
     if (!scored.length) out.suggestions = suggest(items, q);
     return out;

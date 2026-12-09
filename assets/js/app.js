@@ -238,6 +238,7 @@
 
   /* ---------------------------------------------------------------- busca */
   var IDX = null;
+  var BUSCA_REFS = null;      // refMap da última busca: qual código de outra marca trouxe cada produto
   // grafias do mesmo tipo de carcaça vindas de fontes diferentes viram uma só opção de filtro
   function estiloNorm(e) { e = e || ''; return ({ 'Plug': 'Plugue', 'Recaptáculo': 'Receptáculo', 'Receptacle': 'Receptáculo' })[e] || e; }
 
@@ -248,9 +249,20 @@
     IDX = (window.BUSCA || []).map(function (b) {
       var p = POR[b.p] || {};
       return { p: b.p, s: b.s, d: String(b.d || p.d || '').replace(/^Plug\b/, 'Plugue').replace(/\bBlack\b/, 'Preto'), v: b.v || p.v || 0, e: estiloNorm(p.e), c: corNorm(p.c),
-        se: p.se || '', t: p.t || '', g: p.g || '', bt: p.bt || '', i: p.i || '', ca: b.ca || '' };
+        se: p.se || '', t: p.t || '', g: p.g || '', bt: p.bt || '', i: p.i || '', ca: b.ca || '', r: p.r || b.r || [] };
     });
     return IDX;
+  }
+
+  // "equivale a <código> (<marca>)": a busca achou o produto Deutsch por um código de outra marca
+  function refLinha(pn, refMap) {
+    var m = refMap && refMap[pn];
+    if (!m) return '';
+    var r = (POR[pn] || {}).r || [];
+    var par = r[m.i] || [];
+    if (!par.length) return '';
+    return '<span class="card-ref">equivale a <span class="mono" translate="no">' + esc(par[1]) +
+      '</span> (' + esc(par[2]) + ')</span>';
   }
 
   function comecaCom(r, q) {
@@ -304,7 +316,7 @@
           var full = POR[x.p] || x;
           return '<a class="suggestion" href="' + urlProduto({ s: x.s }) + '">' +
             (x.i || (full && full.i) ? '<img src="' + BASE + 'assets/img/' + x.s + '/1-480.webp" width="480" height="360" alt="">' : '') +
-            '<span><strong class="mono" translate="no">' + esc(x.p) + '</strong><br><small class="muted">' + esc(x.d) + '</small></span></a>';
+            '<span><strong class="mono" translate="no">' + esc(x.p) + '</strong><br><small class="muted">' + esc(x.d) + '</small>' + refLinha(x.p, r.refMap) + '</span></a>';
         }).join('');
         if (!r.items.length) {
           h += '<h3 class="mt-sm">Não encontrei esse código.</h3><p class="small muted">Confira os caracteres ou procure pelo número de vias.</p>' +
@@ -524,6 +536,7 @@
       var eco = q.length > 60 ? q.slice(0, 60) + '…' : q;
       var al = aliasDe(q);
       var r = ConnectSearch.search(idx, al ? al.codigo : q);
+      BUSCA_REFS = r.refMap || null;
       cont.textContent = r.items.length ? r.items.length + (r.items.length === 1 ? ' resultado' : ' resultados') +
         ' para “' + eco + '”' : 'Nenhum resultado para “' + eco + '”';
       var aviso = avisoAlias(al) || viasAviso(r);
@@ -538,7 +551,7 @@
           (full.i ? '<img class="card-img" src="' + foto({ s: x.s }, 1, 480) + '" srcset="' + foto({ s: x.s }, 1, 480) + ' 480w, ' +
             foto({ s: x.s }, 1, 960) + ' 960w" sizes="(max-width:600px) 92vw, 320px" width="960" height="720" alt="' + esc(x.d) + '" loading="lazy">' : '') +
           '</a><h3><a class="mono" translate="no" href="' + urlProduto({ s: x.s }) + '">' + esc(x.p) + '</a></h3>' +
-          '<p>' + esc(x.d) + '</p><div class="card-actions"><a class="btn" href="' + urlProduto({ s: x.s }) + '">Ver ficha</a>' +
+          '<p>' + esc(x.d) + '</p>' + refLinha(x.p, BUSCA_REFS) + '<div class="card-actions"><a class="btn" href="' + urlProduto({ s: x.s }) + '">Ver ficha</a>' +
           '<button class="btn quiet" type="button" data-add="' + esc(x.p) + '">+ Lista</button></div></article>';
       };
       var layout = $('#busca-layout'), simples = $('#results'), filtrados = $('#results-filtrados'), painelF = $('#filtros');
