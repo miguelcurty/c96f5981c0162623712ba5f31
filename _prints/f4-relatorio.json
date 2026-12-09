@@ -1,0 +1,146 @@
+[
+ {
+  "tag": "f4-prod-com-foto",
+  "w": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": "DRC12-24PD",
+  "linhasKit": 9,
+  "erros": []
+ },
+ {
+  "tag": "f4-prod-sem-foto",
+  "w": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": "DRC10-24PA",
+  "linhasKit": 8,
+  "erros": []
+ },
+ {
+  "tag": "f4-prod-modificacao",
+  "w": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": "DT04-08PA-CE01",
+  "linhasKit": 9,
+  "erros": []
+ },
+ {
+  "tag": "f4-prod-drb",
+  "w": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": "DRB12-48PAE-L018",
+  "linhasKit": 11,
+  "erros": []
+ },
+ {
+  "tag": "f4-prod-contato",
+  "w": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": "0460-010-2031",
+  "linhasKit": 0,
+  "erros": []
+ },
+ {
+  "tag": "f4-prod-ferramenta",
+  "w": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": "2266112-1",
+  "linhasKit": 0,
+  "erros": []
+ },
+ {
+  "tag": "f4-serie-drc",
+  "w": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": "Série DRC.",
+  "linhasKit": 0,
+  "erros": []
+ },
+ {
+  "tag": "f4-home",
+  "w": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": "Conectores\nDEUTSCH.\nCatálogo técnico.",
+  "linhasKit": 0,
+  "erros": []
+ },
+ {
+  "tag": "f4-prod-com-foto",
+  "w": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "h1": "DRC12-24PD",
+  "linhasKit": 9,
+  "erros": []
+ },
+ {
+  "tag": "f4-prod-sem-foto",
+  "w": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "h1": "DRC10-24PA",
+  "linhasKit": 8,
+  "erros": []
+ },
+ {
+  "tag": "f4-prod-modificacao",
+  "w": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "h1": "DT04-08PA-CE01",
+  "linhasKit": 9,
+  "erros": []
+ },
+ {
+  "tag": "f4-prod-drb",
+  "w": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "h1": "DRB12-48PAE-L018",
+  "linhasKit": 11,
+  "erros": []
+ },
+ {
+  "tag": "f4-prod-contato",
+  "w": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "h1": "0460-010-2031",
+  "linhasKit": 0,
+  "erros": []
+ },
+ {
+  "tag": "f4-prod-ferramenta",
+  "w": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "h1": "2266112-1",
+  "linhasKit": 0,
+  "erros": []
+ },
+ {
+  "tag": "f4-serie-drc",
+  "w": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "h1": "Série DRC.",
+  "linhasKit": 0,
+  "erros": []
+ },
+ {
+  "tag": "f4-home",
+  "w": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "h1": "Conectores\nDEUTSCH.\nCatálogo técnico.",
+  "linhasKit": 0,
+  "erros": []
+ }
+]

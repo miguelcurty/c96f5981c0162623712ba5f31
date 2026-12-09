@@ -1,0 +1,362 @@
+[
+ {
+  "pagina": "kit-3e-hdp24-24-47se",
+  "largura": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "linhasKit": 8,
+  "terminais": 13,
+  "qtd": "Quantidade sugerida: 42 sz",
+  "contra": "Contrapeça (o outro lado do conjunto) HDP26-24-47PE Plug · 47 vias · Preto Contrapeça de 47 vias, te",
+  "quebradas": [],
+  "h1": [
+   "HDP24-24-47SE"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "kit-3e-drc12-70pd",
+  "largura": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "linhasKit": 9,
+  "terminais": 8,
+  "qtd": "Quantidade sugerida: 70 — uma por cavidade ocupada",
+  "contra": "Contrapeça (o outro lado do conjunto) DRC16-70SD Plugue Contrapeça de 70 vias, terminais soquetes Qu",
+  "quebradas": [],
+  "h1": [
+   "DRC12-70PD"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "kit-3e-drc12-70pde",
+  "largura": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "linhasKit": 9,
+  "terminais": 8,
+  "qtd": "Quantidade sugerida: 70 — uma por cavidade ocupada",
+  "contra": "Contrapeça (o outro lado do conjunto) DRC16-70SD Plugue Contrapeça de 70 vias, terminais soquetes Qu",
+  "quebradas": [],
+  "h1": [
+   "DRC12-70PDE"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "kit-3e-drc14-24pbe",
+  "largura": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "linhasKit": 9,
+  "terminais": 8,
+  "qtd": "Quantidade sugerida: 24 — uma por cavidade ocupada",
+  "contra": "Contrapeça (o outro lado do conjunto) DRC16-24SB Plug · 24 vias · Preto · B Contrapeça de 24 vias, t",
+  "quebradas": [],
+  "h1": [
+   "DRC14-24PBE"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "kit-3e-drc16-70sd",
+  "largura": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "linhasKit": 9,
+  "terminais": 8,
+  "qtd": "Quantidade sugerida: 70 — uma por cavidade ocupada",
+  "contra": "Contrapeça (o outro lado do conjunto) DRC12-70PD Receptáculo · 70 vias · Preto · Chave D Contrapeça ",
+  "quebradas": [],
+  "h1": [
+   "DRC16-70SD"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "kit-3e-dt04-12pc-le21",
+  "largura": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "linhasKit": 9,
+  "terminais": 8,
+  "qtd": "Quantidade sugerida: 12 — uma por cavidade ocupada",
+  "contra": "Contrapeça (o outro lado do conjunto) DT06-12SC Plug · 12 vias · Verde · Chave C Contrapeça de 12 vi",
+  "quebradas": [],
+  "h1": [
+   "DT04-12PC-LE21"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "kit-3e-dt04-12pd-le21",
+  "largura": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "linhasKit": 9,
+  "terminais": 8,
+  "qtd": "Quantidade sugerida: 12 — uma por cavidade ocupada",
+  "contra": "Contrapeça (o outro lado do conjunto) DT06-12SD Plug · 12 vias · Marrom · Chave D Contrapeça de 12 v",
+  "quebradas": [],
+  "h1": [
+   "DT04-12PD-LE21"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "kit-3e-drc26-40sd",
+  "largura": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "linhasKit": 5,
+  "terminais": 2,
+  "qtd": "Quantidade sugerida: 40 — uma por cavidade ocupada",
+  "contra": "",
+  "quebradas": [],
+  "h1": [
+   "DRC26-40SD"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "kit-3e-drc26-50s10",
+  "largura": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "linhasKit": 5,
+  "terminais": 2,
+  "qtd": "Quantidade sugerida: 50 — uma por cavidade ocupada",
+  "contra": "",
+  "quebradas": [],
+  "h1": [
+   "DRC26-50S10"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "prod-3e-hdp26-24-47pe",
+  "largura": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "linhasKit": 10,
+  "terminais": 13,
+  "qtd": "Quantidade sugerida: 42 sz",
+  "contra": "Contrapeça (o outro lado do conjunto) HDP24-24-47SE Plug · 47 vias · Preto Contrapeça de 47 vias, te",
+  "quebradas": [],
+  "h1": [
+   "HDP26-24-47PE"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "prod-3e-hd36-24-19se",
+  "largura": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "linhasKit": 8,
+  "terminais": 13,
+  "qtd": "Quantidade sugerida: 13 sz",
+  "contra": "Contrapeça (o outro lado do conjunto) HD34-24-19PE Receptáculo · 19 vias · Cinza Contrapeça de 19 vi",
+  "quebradas": [],
+  "h1": [
+   "HD36-24-19SE"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "prod-3e-hdp24-24-21se",
+  "largura": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "linhasKit": 8,
+  "terminais": 13,
+  "qtd": "Quantidade sugerida: 17 sz",
+  "contra": "Contrapeça (o outro lado do conjunto) HDP26-24-21PE Plug · 21 vias · Preto Contrapeça de 21 vias, te",
+  "quebradas": [],
+  "h1": [
+   "HDP24-24-21SE"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "kit-3e-hdp24-24-47se",
+  "largura": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "linhasKit": 8,
+  "terminais": 13,
+  "qtd": "Quantidade sugerida: 42 sz",
+  "contra": "Contrapeça (o outro lado do conjunto) HDP26-24-47PE Plug · 47 vias · Preto Contrapeça de 47 vias, te",
+  "quebradas": [],
+  "h1": [
+   "HDP24-24-47SE"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "kit-3e-drc12-70pd",
+  "largura": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "linhasKit": 9,
+  "terminais": 8,
+  "qtd": "Quantidade sugerida: 70 — uma por cavidade ocupada",
+  "contra": "Contrapeça (o outro lado do conjunto) DRC16-70SD Plugue Contrapeça de 70 vias, terminais soquetes Qu",
+  "quebradas": [],
+  "h1": [
+   "DRC12-70PD"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "kit-3e-drc12-70pde",
+  "largura": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "linhasKit": 9,
+  "terminais": 8,
+  "qtd": "Quantidade sugerida: 70 — uma por cavidade ocupada",
+  "contra": "Contrapeça (o outro lado do conjunto) DRC16-70SD Plugue Contrapeça de 70 vias, terminais soquetes Qu",
+  "quebradas": [],
+  "h1": [
+   "DRC12-70PDE"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "kit-3e-drc14-24pbe",
+  "largura": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "linhasKit": 9,
+  "terminais": 8,
+  "qtd": "Quantidade sugerida: 24 — uma por cavidade ocupada",
+  "contra": "Contrapeça (o outro lado do conjunto) DRC16-24SB Plug · 24 vias · Preto · B Contrapeça de 24 vias, t",
+  "quebradas": [],
+  "h1": [
+   "DRC14-24PBE"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "kit-3e-drc16-70sd",
+  "largura": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "linhasKit": 9,
+  "terminais": 8,
+  "qtd": "Quantidade sugerida: 70 — uma por cavidade ocupada",
+  "contra": "Contrapeça (o outro lado do conjunto) DRC12-70PD Receptáculo · 70 vias · Preto · Chave D Contrapeça ",
+  "quebradas": [],
+  "h1": [
+   "DRC16-70SD"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "kit-3e-dt04-12pc-le21",
+  "largura": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "linhasKit": 9,
+  "terminais": 8,
+  "qtd": "Quantidade sugerida: 12 — uma por cavidade ocupada",
+  "contra": "Contrapeça (o outro lado do conjunto) DT06-12SC Plug · 12 vias · Verde · Chave C Contrapeça de 12 vi",
+  "quebradas": [],
+  "h1": [
+   "DT04-12PC-LE21"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "kit-3e-dt04-12pd-le21",
+  "largura": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "linhasKit": 9,
+  "terminais": 8,
+  "qtd": "Quantidade sugerida: 12 — uma por cavidade ocupada",
+  "contra": "Contrapeça (o outro lado do conjunto) DT06-12SD Plug · 12 vias · Marrom · Chave D Contrapeça de 12 v",
+  "quebradas": [],
+  "h1": [
+   "DT04-12PD-LE21"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "kit-3e-drc26-40sd",
+  "largura": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "linhasKit": 5,
+  "terminais": 2,
+  "qtd": "Quantidade sugerida: 40 — uma por cavidade ocupada",
+  "contra": "",
+  "quebradas": [],
+  "h1": [
+   "DRC26-40SD"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "kit-3e-drc26-50s10",
+  "largura": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "linhasKit": 5,
+  "terminais": 2,
+  "qtd": "Quantidade sugerida: 50 — uma por cavidade ocupada",
+  "contra": "",
+  "quebradas": [],
+  "h1": [
+   "DRC26-50S10"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "prod-3e-hdp26-24-47pe",
+  "largura": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "linhasKit": 10,
+  "terminais": 13,
+  "qtd": "Quantidade sugerida: 42 sz",
+  "contra": "Contrapeça (o outro lado do conjunto) HDP24-24-47SE Plug · 47 vias · Preto Contrapeça de 47 vias, te",
+  "quebradas": [],
+  "h1": [
+   "HDP26-24-47PE"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "prod-3e-hd36-24-19se",
+  "largura": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "linhasKit": 8,
+  "terminais": 13,
+  "qtd": "Quantidade sugerida: 13 sz",
+  "contra": "Contrapeça (o outro lado do conjunto) HD34-24-19PE Receptáculo · 19 vias · Cinza Contrapeça de 19 vi",
+  "quebradas": [],
+  "h1": [
+   "HD36-24-19SE"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "prod-3e-hdp24-24-21se",
+  "largura": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "linhasKit": 8,
+  "terminais": 13,
+  "qtd": "Quantidade sugerida: 17 sz",
+  "contra": "Contrapeça (o outro lado do conjunto) HDP26-24-21PE Plug · 21 vias · Preto Contrapeça de 21 vias, te",
+  "quebradas": [],
+  "h1": [
+   "HDP24-24-21SE"
+  ],
+  "erros": []
+ }
+]

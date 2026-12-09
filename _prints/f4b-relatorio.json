@@ -1,0 +1,162 @@
+[
+ {
+  "tag": "f4b-drb102-pane",
+  "w": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": "DRB12-102PANE",
+  "linhasKit": 11,
+  "textoKit": "Complete o conjunto. Peças que a TE exige ou recomenda junto com esta carcaça, conferidas no catálogo oficial TE (Connector Selector, 2016) e na página do produto. Não significa fornecimento incluso. Trava secundária obrigatória: WB-51PAL (metade esquerda) + WB-51PAR (metade direita). Códigos do catálogo TE 2016 que ainda não têm página publicada nesta loja: sob consulta. Terminais desta carcaça 4 AWG SÓLIDO 5960-203-04141 Lista 6 AWG SÓLIDO 0460-204-0490 Lista 8-10 AWG SÓLIDO 0460-204-08141 Lista 10 AWG ESTAMPADO 1060-12-0222 Lista 12-14 AWG ESTAMPADO 1060-12-0166 Lista SÓLIDO 0460-204-12141 ",
+  "erros": []
+ },
+ {
+  "tag": "f4b-drb102-pae",
+  "w": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": "DRB12-102PAE-L018",
+  "linhasKit": 11,
+  "textoKit": "Complete o conjunto. Peças que a TE exige ou recomenda junto com esta carcaça, conferidas no catálogo oficial TE (Connector Selector, 2016) e na página do produto. Não significa fornecimento incluso. Trava secundária obrigatória: WB-51PAL (metade esquerda) + WB-51PAR (metade direita). Códigos do catálogo TE 2016 que ainda não têm página publicada nesta loja: sob consulta. Terminais desta carcaça 4 AWG SÓLIDO 5960-203-04141 Lista 6 AWG SÓLIDO 0460-204-0490 Lista 8-10 AWG SÓLIDO 0460-204-08141 Lista 10 AWG ESTAMPADO 1060-12-0222 Lista 12-14 AWG ESTAMPADO 1060-12-0166 Lista SÓLIDO 0460-204-12141 ",
+  "erros": []
+ },
+ {
+  "tag": "f4b-drb102-sae",
+  "w": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": "DRB16-102SAE-L018",
+  "linhasKit": 11,
+  "textoKit": "Complete o conjunto. Peças que a TE exige ou recomenda junto com esta carcaça, conferidas no catálogo oficial TE (Connector Selector, 2016) e na página do produto. Não significa fornecimento incluso. Trava secundária obrigatória: WB-51SAL (metade esquerda) + WB-51SAR (metade direita). Códigos do catálogo TE 2016 que ainda não têm página publicada nesta loja: sob consulta. Terminais desta carcaça 4 AWG SÓLIDO 5962-203-04141 Lista 6 AWG SÓLIDO 0462-203-04141 Lista 8-10 AWG SÓLIDO 0462-203-08141 Lista 10 AWG ESTAMPADO 1062-12-0222 Lista 12-14 AWG ESTAMPADO 1062-12-0166 Lista SÓLIDO 0462-203-12141",
+  "erros": []
+ },
+ {
+  "tag": "f4b-drb128-sae",
+  "w": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": "DRB16-128SAE-L018",
+  "linhasKit": 7,
+  "textoKit": "Complete o conjunto. Peças que a TE exige ou recomenda junto com esta carcaça, conferidas no catálogo oficial TE (Connector Selector, 2016) e na página do produto. Não significa fornecimento incluso. Trava secundária obrigatória: WB-64SA — 2 unidades por conector. Código do catálogo TE 2016 que ainda não tem página publicada nesta loja: sob consulta. Terminais desta carcaça 10 AWG ESTAMPADO 1062-12-0222 Lista 12-14 AWG ESTAMPADO 1062-12-0166 Lista SÓLIDO 0462-203-12141 Lista 12-16 AWG ESTAMPADO 1062-16-1222 Lista 14 AWG SÓLIDO 0462-209-16141 Lista 14-18 AWG ESTAMPADO 1062-14-0122 Lista 16-20 A",
+  "erros": []
+ },
+ {
+  "tag": "f4b-drc20-50p06",
+  "w": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": "DRC20-50P06",
+  "linhasKit": 6,
+  "textoKit": "Complete o conjunto. Peças que a TE exige ou recomenda junto com esta carcaça, conferidas no catálogo oficial TE (Connector Selector, 2016) e na página do produto. Não significa fornecimento incluso. O catálogo 2016 não imprime esta variante como linha própria: os tamanhos de contato, a quantidade por cavidade e a trava vêm da linha irmã DRC20-50P01 (mesma série e nº de vias, catálogo p.95). Esta série não usa trava separada: a retenção secundária é integrada à carcaça. Terminais desta carcaça 16-18 AWG SÓLIDO 0460-010-20141 Lista 16-22 AWG ESTAMPADO 1060-20-0122 Lista 20 AWG SÓLIDO 0460-202-2",
+  "erros": []
+ },
+ {
+  "tag": "f4b-aec17-40pc",
+  "w": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": "AEC17-40PC",
+  "linhasKit": 5,
+  "textoKit": "Complete o conjunto. Peças que a TE exige ou recomenda junto com esta carcaça, conferidas no catálogo oficial TE (Connector Selector, 2016) e na página do produto. Não significa fornecimento incluso. O catálogo 2016 não imprime esta variante como linha própria: os tamanhos de contato, a quantidade por cavidade e a trava vêm da linha irmã AEC14-40PC (mesma série e nº de vias, catálogo p.91). Esta série não usa trava separada: a retenção secundária é integrada à carcaça. Terminais desta carcaça 12-16 AWG ESTAMPADO 1060-16-1222 Lista 14 AWG SÓLIDO 0460-215-16141 Lista 14-18 AWG ESTAMPADO 1060-14-",
+  "erros": []
+ },
+ {
+  "tag": "f4b-drc26-60s09",
+  "w": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": "DRC26-60S09",
+  "linhasKit": 5,
+  "textoKit": "Complete o conjunto. Peças que a TE exige ou recomenda junto com esta carcaça, conferidas no catálogo oficial TE (Connector Selector, 2016) e na página do produto. Não significa fornecimento incluso. O catálogo 2016 não imprime esta variante como linha própria: os tamanhos de contato, a quantidade por cavidade e a trava vêm da linha irmã DRC26-60S01 (mesma série e nº de vias, catálogo p.96). Esta série não usa trava separada: a retenção secundária é integrada à carcaça. Terminais desta carcaça 16-18 AWG SÓLIDO 0462-005-20141 Lista 20 AWG SÓLIDO 0462-201-20141 Lista Outros códigos para a mesma ",
+  "erros": []
+ },
+ {
+  "tag": "f4b-drc26-50s06",
+  "w": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "h1": "DRC26-50S06",
+  "linhasKit": 6,
+  "textoKit": "Complete o conjunto. Peças que a TE exige ou recomenda junto com esta carcaça, conferidas no catálogo oficial TE (Connector Selector, 2016) e na página do produto. Não significa fornecimento incluso. Esta série não usa trava separada: a retenção secundária é integrada à carcaça. Terminais desta carcaça 16-18 AWG SÓLIDO 0462-005-20141 Lista 20 AWG SÓLIDO 0462-201-20141 Lista Outros códigos para a mesma bitola (2) O estampado é o de produção em volume, com alicate de estampagem; o sólido (usinado) é o de reparo e lote pequeno, com alicate de crimpagem. Quantidade sugerida: 50 — uma por cavidade ",
+  "erros": []
+ },
+ {
+  "tag": "f4b-drb102-pane",
+  "w": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "h1": "DRB12-102PANE",
+  "linhasKit": 11,
+  "textoKit": "Complete o conjunto. Peças que a TE exige ou recomenda junto com esta carcaça, conferidas no catálogo oficial TE (Connector Selector, 2016) e na página do produto. Não significa fornecimento incluso. Trava secundária obrigatória: WB-51PAL (metade esquerda) + WB-51PAR (metade direita). Códigos do catálogo TE 2016 que ainda não têm página publicada nesta loja: sob consulta. Terminais desta carcaça Bitola do fio Estampado produção em volume Sólido reparo e lote pequeno 4 AWG — 5960-203-04141 Lista 6 AWG — 0460-204-0490 Lista 8-10 AWG — 0460-204-08141 Lista 10 AWG 1060-12-0222 Lista — 12-14 AWG 10",
+  "erros": []
+ },
+ {
+  "tag": "f4b-drb102-pae",
+  "w": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "h1": "DRB12-102PAE-L018",
+  "linhasKit": 11,
+  "textoKit": "Complete o conjunto. Peças que a TE exige ou recomenda junto com esta carcaça, conferidas no catálogo oficial TE (Connector Selector, 2016) e na página do produto. Não significa fornecimento incluso. Trava secundária obrigatória: WB-51PAL (metade esquerda) + WB-51PAR (metade direita). Códigos do catálogo TE 2016 que ainda não têm página publicada nesta loja: sob consulta. Terminais desta carcaça Bitola do fio Estampado produção em volume Sólido reparo e lote pequeno 4 AWG — 5960-203-04141 Lista 6 AWG — 0460-204-0490 Lista 8-10 AWG — 0460-204-08141 Lista 10 AWG 1060-12-0222 Lista — 12-14 AWG 10",
+  "erros": []
+ },
+ {
+  "tag": "f4b-drb102-sae",
+  "w": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "h1": "DRB16-102SAE-L018",
+  "linhasKit": 11,
+  "textoKit": "Complete o conjunto. Peças que a TE exige ou recomenda junto com esta carcaça, conferidas no catálogo oficial TE (Connector Selector, 2016) e na página do produto. Não significa fornecimento incluso. Trava secundária obrigatória: WB-51SAL (metade esquerda) + WB-51SAR (metade direita). Códigos do catálogo TE 2016 que ainda não têm página publicada nesta loja: sob consulta. Terminais desta carcaça Bitola do fio Estampado produção em volume Sólido reparo e lote pequeno 4 AWG — 5962-203-04141 Lista 6 AWG — 0462-203-04141 Lista 8-10 AWG — 0462-203-08141 Lista 10 AWG 1062-12-0222 Lista — 12-14 AWG 1",
+  "erros": []
+ },
+ {
+  "tag": "f4b-drb128-sae",
+  "w": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "h1": "DRB16-128SAE-L018",
+  "linhasKit": 7,
+  "textoKit": "Complete o conjunto. Peças que a TE exige ou recomenda junto com esta carcaça, conferidas no catálogo oficial TE (Connector Selector, 2016) e na página do produto. Não significa fornecimento incluso. Trava secundária obrigatória: WB-64SA — 2 unidades por conector. Código do catálogo TE 2016 que ainda não tem página publicada nesta loja: sob consulta. Terminais desta carcaça Bitola do fio Estampado produção em volume Sólido reparo e lote pequeno 10 AWG 1062-12-0222 Lista — 12-14 AWG 1062-12-0166 Lista 0462-203-12141 Lista 12-16 AWG 1062-16-1222 Lista — 14 AWG — 0462-209-16141 Lista 14-18 AWG 10",
+  "erros": []
+ },
+ {
+  "tag": "f4b-drc20-50p06",
+  "w": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "h1": "DRC20-50P06",
+  "linhasKit": 6,
+  "textoKit": "Complete o conjunto. Peças que a TE exige ou recomenda junto com esta carcaça, conferidas no catálogo oficial TE (Connector Selector, 2016) e na página do produto. Não significa fornecimento incluso. O catálogo 2016 não imprime esta variante como linha própria: os tamanhos de contato, a quantidade por cavidade e a trava vêm da linha irmã DRC20-50P01 (mesma série e nº de vias, catálogo p.95). Esta série não usa trava separada: a retenção secundária é integrada à carcaça. Terminais desta carcaça Bitola do fio Estampado produção em volume Sólido reparo e lote pequeno 16-18 AWG — 0460-010-20141 Li",
+  "erros": []
+ },
+ {
+  "tag": "f4b-aec17-40pc",
+  "w": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "h1": "AEC17-40PC",
+  "linhasKit": 5,
+  "textoKit": "Complete o conjunto. Peças que a TE exige ou recomenda junto com esta carcaça, conferidas no catálogo oficial TE (Connector Selector, 2016) e na página do produto. Não significa fornecimento incluso. O catálogo 2016 não imprime esta variante como linha própria: os tamanhos de contato, a quantidade por cavidade e a trava vêm da linha irmã AEC14-40PC (mesma série e nº de vias, catálogo p.91). Esta série não usa trava separada: a retenção secundária é integrada à carcaça. Terminais desta carcaça Bitola do fio Estampado produção em volume Sólido reparo e lote pequeno 12-16 AWG 1060-16-1222 Lista —",
+  "erros": []
+ },
+ {
+  "tag": "f4b-drc26-60s09",
+  "w": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "h1": "DRC26-60S09",
+  "linhasKit": 5,
+  "textoKit": "Complete o conjunto. Peças que a TE exige ou recomenda junto com esta carcaça, conferidas no catálogo oficial TE (Connector Selector, 2016) e na página do produto. Não significa fornecimento incluso. O catálogo 2016 não imprime esta variante como linha própria: os tamanhos de contato, a quantidade por cavidade e a trava vêm da linha irmã DRC26-60S01 (mesma série e nº de vias, catálogo p.96). Esta série não usa trava separada: a retenção secundária é integrada à carcaça. Terminais desta carcaça Bitola do fio Estampado produção em volume Sólido reparo e lote pequeno 16-18 AWG — 0462-005-20141 Li",
+  "erros": []
+ },
+ {
+  "tag": "f4b-drc26-50s06",
+  "w": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "h1": "DRC26-50S06",
+  "linhasKit": 6,
+  "textoKit": "Complete o conjunto. Peças que a TE exige ou recomenda junto com esta carcaça, conferidas no catálogo oficial TE (Connector Selector, 2016) e na página do produto. Não significa fornecimento incluso. Esta série não usa trava separada: a retenção secundária é integrada à carcaça. Terminais desta carcaça Bitola do fio Estampado produção em volume Sólido reparo e lote pequeno 16-18 AWG — 0462-005-20141 Lista 20 AWG — 0462-201-20141 Lista Outros códigos para a mesma bitola (2) O estampado é o de produção em volume, com alicate de estampagem; o sólido (usinado) é o de reparo e lote pequeno, com ali",
+  "erros": []
+ }
+]

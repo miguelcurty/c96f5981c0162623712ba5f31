@@ -1,0 +1,261 @@
+[
+ {
+  "pagina": "inicio",
+  "largura": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "quebradas": [],
+  "h1": [
+   "ConectoresDEUTSCH.Catálogo técnico."
+  ],
+  "alvosPequenos": [
+   "BUTTON",
+   "BUTTON",
+   "BUTTON",
+   "BUTTON",
+   "BUTTON",
+   "BUTTON"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "serie-dt",
+  "largura": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "quebradas": [],
+  "h1": [
+   "Série DT."
+  ],
+  "alvosPequenos": [
+   "Buscar",
+   "BUTTON",
+   "BUTTON",
+   "BUTTON",
+   "BUTTON",
+   "BUTTON",
+   "BUTTON"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "produtos-dt",
+  "largura": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "quebradas": [],
+  "h1": [
+   "Série DT: produtos."
+  ],
+  "alvosPequenos": [
+   "Buscar"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "produto-dt04-08pa",
+  "largura": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "quebradas": [],
+  "h1": [
+   "DT04-08PA"
+  ],
+  "alvosPequenos": [
+   "Buscar",
+   "INPUT"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "busca",
+  "largura": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "quebradas": [],
+  "h1": [
+   "Busca."
+  ],
+  "alvosPequenos": [
+   "Buscar"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "lista",
+  "largura": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "quebradas": [],
+  "h1": [
+   "Lista de orçamento",
+   "Lista para orçamento"
+  ],
+  "alvosPequenos": [
+   "Buscar",
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "lista-impressao",
+  "largura": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "quebradas": [],
+  "h1": [
+   "Lista para orçamento"
+  ],
+  "alvosPequenos": [
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "inicio",
+  "largura": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "quebradas": [],
+  "h1": [
+   "ConectoresDEUTSCH.Catálogo técnico."
+  ],
+  "alvosPequenos": [
+   "BUTTON",
+   "BUTTON",
+   "BUTTON",
+   "BUTTON",
+   "BUTTON",
+   "BUTTON"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "serie-dt",
+  "largura": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "quebradas": [],
+  "h1": [
+   "Série DT."
+  ],
+  "alvosPequenos": [
+   "BUTTON",
+   "BUTTON",
+   "BUTTON",
+   "BUTTON",
+   "BUTTON",
+   "BUTTON"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "produtos-dt",
+  "largura": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "quebradas": [],
+  "h1": [
+   "Série DT: produtos."
+  ],
+  "alvosPequenos": [
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "produto-dt04-08pa",
+  "largura": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "quebradas": [],
+  "h1": [
+   "DT04-08PA"
+  ],
+  "alvosPequenos": [
+   "INPUT"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "busca",
+  "largura": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "quebradas": [],
+  "h1": [
+   "Busca."
+  ],
+  "alvosPequenos": [
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "lista",
+  "largura": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "quebradas": [],
+  "h1": [
+   "Lista de orçamento",
+   "Lista para orçamento"
+  ],
+  "alvosPequenos": [
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "lista-impressao",
+  "largura": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "quebradas": [],
+  "h1": [
+   "Lista para orçamento"
+  ],
+  "alvosPequenos": [
+   "INPUT",
+   "INPUT",
+   "INPUT",
+   "INPUT"
+  ],
+  "erros": []
+ }
+]

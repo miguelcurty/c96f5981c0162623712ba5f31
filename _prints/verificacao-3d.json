@@ -1,0 +1,80 @@
+[
+ {
+  "pagina": "kit-hd30-reverse",
+  "largura": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "terminKits": 6,
+  "terminais": 8,
+  "quebradas": [],
+  "h1": [
+   "HD34-18-14SE"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "kit-hdp20-reverse",
+  "largura": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "terminKits": 6,
+  "terminais": 8,
+  "quebradas": [],
+  "h1": [
+   "HDP24-24-31SE"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "kit-dthd04-1-8p",
+  "largura": 390,
+  "scrollW": 390,
+  "innerW": 390,
+  "terminKits": 4,
+  "terminais": 2,
+  "quebradas": [],
+  "h1": [
+   "DTHD04-1-8P"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "kit-hd30-reverse",
+  "largura": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "terminKits": 6,
+  "terminais": 8,
+  "quebradas": [],
+  "h1": [
+   "HD34-18-14SE"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "kit-hdp20-reverse",
+  "largura": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "terminKits": 6,
+  "terminais": 8,
+  "quebradas": [],
+  "h1": [
+   "HDP24-24-31SE"
+  ],
+  "erros": []
+ },
+ {
+  "pagina": "kit-dthd04-1-8p",
+  "largura": 1440,
+  "scrollW": 1440,
+  "innerW": 1440,
+  "terminKits": 4,
+  "terminais": 2,
+  "quebradas": [],
+  "h1": [
+   "DTHD04-1-8P"
+  ],
+  "erros": []
+ }
+]
