@@ -302,6 +302,26 @@
     return pts.slice(0, limite).map(function (x) { return x.it; });
   }
 
+  // Variantes especiais do catálogo TE que NÃO têm página (decisão do Miguel, 09/12): entram SÓ na
+  // busca e SÓ quando o que foi digitado é o código delas — exato ("HD34-24-14PN-059") ou prefixo
+  // forte (≥8 caracteres e faltando no máximo 2, ex.: "HD34-24-14PN-0"). Nunca no meio de uma busca
+  // por descrição ("8 vias cinza"), nem por erro de digitação: a ficha não existe para receber o cliente.
+  function variantes(list, q, limite) {
+    if (!list || !list.length) return [];
+    var p = parse(q);
+    var qc = p.codeFull || p.code;
+    if (!qc || qc.length < 4 || !/[a-z]/.test(qc)) return [];
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var it = list[i], pc = compact(it.p);
+      var exato = pc === qc;
+      var forte = !exato && qc.length >= 8 && pc.indexOf(qc) === 0 && pc.length - qc.length <= 2;
+      if (exato || forte) out.push({ it: it, exato: exato });
+    }
+    out.sort(function (a, b) { return (b.exato - a.exato) || (a.it.p.length - b.it.p.length) || (a.it.p < b.it.p ? -1 : 1); });
+    return out.slice(0, limite || 8).map(function (x) { return x.it; });
+  }
+
   return { normalize: normalize, compact: compact, parse: parse, search: search,
-    suggest: suggest, distance: dl };
+    suggest: suggest, distance: dl, variantes: variantes };
 });

@@ -239,6 +239,7 @@
   /* ---------------------------------------------------------------- busca */
   var IDX = null;
   var BUSCA_REFS = null;      // refMap da última busca: qual código de outra marca trouxe cada produto
+  var VARS = window.VARIANTES || [];   // variantes sem página (assets/data/variantes.js): só na busca
   // grafias do mesmo tipo de carcaça vindas de fontes diferentes viram uma só opção de filtro
   function estiloNorm(e) { e = e || ''; return ({ 'Plug': 'Plugue', 'Recaptáculo': 'Receptáculo', 'Receptacle': 'Receptáculo' })[e] || e; }
 
@@ -309,8 +310,11 @@
       tmr = setTimeout(function () {
         var al = aliasDe(q);
         var r = ConnectSearch.search(idx, al ? al.codigo : q);
+        var vs = (!al && ConnectSearch.variantes) ? ConnectSearch.variantes(VARS, q, 3) : [];
         var top = r.items.slice(0, 5);
-        var h = '<p class="small muted">' + (avisoAlias(al) || viasAviso(r) || (r.typo && !comecaCom(r, q) ? 'Você quis dizer…' : r.items.length + (r.items.length === 1 ? ' correspondência' : ' correspondências'))) +
+        var h = '<p class="small muted">' + (avisoAlias(al) || (r.items.length ? viasAviso(r) : '') ||
+          (vs.length ? vs.length + (vs.length === 1 ? ' versão especial sob consulta' : ' versões especiais sob consulta') + ' para este código' : '') ||
+          (r.typo && !comecaCom(r, q) ? 'Você quis dizer…' : r.items.length + (r.items.length === 1 ? ' correspondência' : ' correspondências'))) +
           (r.parsed.amb ? ' · confirme o tipo pela foto' : '') + '</p>';
         h += top.map(function (x) {
           var full = POR[x.p] || x;
@@ -318,13 +322,18 @@
             (x.i || (full && full.i) ? '<img src="' + BASE + 'assets/img/' + x.s + '/1-480.webp" width="480" height="360" alt="">' : '') +
             '<span><strong class="mono" translate="no">' + esc(x.p) + '</strong><br><small class="muted">' + esc(x.d) + '</small>' + refLinha(x.p, r.refMap) + '</span></a>';
         }).join('');
-        if (!r.items.length) {
+        h += vs.map(function (v) {
+          return '<a class="suggestion" href="' + BASE + 'busca.html?q=' + encodeURIComponent(v.p) + '">' +
+            '<span><strong class="mono" translate="no">' + esc(v.p) + '</strong><br>' +
+            '<small class="muted">Versão especial — sob consulta' + (v.bp ? ' · veja também ' + esc(v.bp) : '') + '</small></span></a>';
+        }).join('');
+        if (!r.items.length && !vs.length) {
           h += '<h3 class="mt-sm">Não encontrei esse código.</h3><p class="small muted">Confira os caracteres ou procure pelo número de vias.</p>' +
             '<a class="btn full mt-sm" href="https://wa.me/' + FONE + '?text=' + encodeURIComponent('Olá, Connect Import. Não sei o código do conector. Posso enviar a foto da peça?') +
             '" target="_blank" rel="noopener">Enviar uma foto pelo WhatsApp</a>';
         } else {
           h += '<a class="link" href="' + BASE + 'busca.html?q=' + encodeURIComponent(q) + '">Ver resultados ' +
-            (r.items.length > 5 ? '(' + r.items.length + ')' : '') + '</a>';
+            ((r.items.length + vs.length) > 5 ? '(' + (r.items.length + vs.length) + ')' : '') + '</a>';
         }
         alvo.innerHTML = h;
         alvo.hidden = false;
@@ -505,6 +514,39 @@
     return 'Não temos ' + v.pedido + ' vias. ' + (v.maior ? 'Mostrando ' + v.usado + ' vias, a opção maior mais próxima.' : 'Mostrando ' + v.usado + ' vias, a opção mais próxima.');
   }
 
+  // variante especial: código do catálogo TE sem ficha nesta loja — "sob consulta" + WhatsApp com o PN
+  function varianteHtml(v) {
+    var wa = 'https://wa.me/' + FONE + '?text=' + encodeURIComponent(
+      'Olá, Connect Import. Tenho interesse na versão especial ' + v.p + ' (sob consulta).');
+    return '<article class="variant-card" data-pn="' + esc(v.p) + '">' +
+      '<p class="variant-flag">Versão especial</p>' +
+      '<h3 translate="no">' + esc(v.p) + '</h3>' +
+      '<p>Versão especial do catálogo TE, <strong>sob consulta</strong>. Não é o modelo padrão desta loja.</p>' +
+      (v.bp ? '<p class="small muted">Veja também <a href="' + BASE + 'produto/' + v.b + '.html"><span class="mono" translate="no">' +
+        esc(v.bp) + '</span></a>, o produto base desta família.</p>' : '') +
+      '<div class="card-actions"><a class="btn" href="' + wa + '" target="_blank" rel="noopener">Consultar pelo WhatsApp</a></div>' +
+      '</article>';
+  }
+  // desenha em UM bloco só (o da seção visível): grade de produtos ou lista simples
+  function renderVariantes(q, ativo) {
+    var alvos = $$('[data-variantes]');
+    if (!alvos.length) return 0;
+    var vs = (window.ConnectSearch && ConnectSearch.variantes) ? ConnectSearch.variantes(VARS, q) : [];
+    var html = '';
+    if (vs.length) {
+      html = '<h2 class="variant-title">' + (vs.length === 1 ? 'Versão especial sob consulta' :
+        vs.length + ' versões especiais sob consulta') + '</h2>' +
+        '<p class="small muted">Código do catálogo TE que ainda não tem ficha nesta loja. Peça pelo WhatsApp com o código.</p>' +
+        '<div class="cards variant-grid">' + vs.map(varianteHtml).join('') + '</div>';
+    }
+    alvos.forEach(function (a) {
+      var mostra = !!vs.length && (!ativo || a === ativo);
+      a.innerHTML = mostra ? html : '';
+      a.hidden = !mostra;
+    });
+    return vs.length;
+  }
+
   function paginaBusca() {
     var qs = new URLSearchParams(location.search);
     var q = qs.get('q') || '';
@@ -531,14 +573,19 @@
       var res = $('#results'), vazio = $('#empty'), cont = $('#result-count'), inte = $('#interpretation');
       if (!q) {
         cont.textContent = 'Digite um código ou uma descrição.';
-        res.innerHTML = ''; if (vazio) vazio.hidden = true; return;
+        res.innerHTML = ''; if (vazio) vazio.hidden = true;
+        $$('[data-variantes]').forEach(function (a) { a.hidden = true; a.innerHTML = ''; });
+        return;
       }
       var eco = q.length > 60 ? q.slice(0, 60) + '…' : q;
       var al = aliasDe(q);
       var r = ConnectSearch.search(idx, al ? al.codigo : q);
       BUSCA_REFS = r.refMap || null;
+      // variante especial: só aparece quando o que foi digitado é o código dela (exato/prefixo forte)
+      var nvar = (!al && ConnectSearch.variantes) ? ConnectSearch.variantes(VARS, q).length : 0;
       cont.textContent = r.items.length ? r.items.length + (r.items.length === 1 ? ' resultado' : ' resultados') +
-        ' para “' + eco + '”' : 'Nenhum resultado para “' + eco + '”';
+        ' para “' + eco + '”' : (nvar ? nvar + (nvar === 1 ? ' versão especial sob consulta' : ' versões especiais sob consulta') +
+        ' para “' + eco + '”' : 'Nenhum resultado para “' + eco + '”');
       var aviso = avisoAlias(al) || viasAviso(r);
       if (aviso) cont.textContent = aviso + ' · ' + cont.textContent.replace(/ para “.*$/, '');
       if (inte) inte.textContent = r.parsed.amb ?
@@ -586,7 +633,8 @@
         if (layout) layout.hidden = true;
         res.innerHTML = '';
       }
-      if (vazio) vazio.hidden = r.items.length > 0;
+      renderVariantes(q, (layout && !layout.hidden) ? $('#busca-layout [data-variantes]') : $('#busca-simples [data-variantes]'));
+      if (vazio) vazio.hidden = r.items.length > 0 || nvar > 0;
       var sug = $('#sugestoes-lista');
       if (sug) sug.innerHTML = (r.suggestions && r.suggestions.length) ?
         '<p class="small muted">Você quis dizer:</p>' + r.suggestions.map(function (x) {
@@ -1062,6 +1110,9 @@
   /* ---------------------------------------------------------------- iniciar */
   // porta de teste: a mesma função que a interface usa
   window.CONNECT_BUSCA = function (q) { return window.ConnectSearch.search(indiceBusca(), q); };
+  window.CONNECT_VARIANTES = function (q) {
+    return (window.ConnectSearch.variantes ? window.ConnectSearch.variantes(VARS, q) : []);
+  };
 
   document.addEventListener('DOMContentLoaded', function () {
     contadores();

@@ -434,3 +434,27 @@ select[data-sort] { min-width: 150px; }
 .card-ref .mono { font-size: 14px; }
 .suggestion .card-ref { margin-top: 2px; }
 @media (max-width: 599px) { .card-ref, .card-ref .mono { font-size: 13px; } }
+
+/* variantes especiais (busca): código do catálogo TE sem ficha nesta loja — "sob consulta" pelo WhatsApp.
+   Bloco separado dos cards de produto: não é resultado do catálogo, não entra em filtro nem na lista. */
+.variant-block { margin: 8px 0 28px; }
+.variant-title { font-size: 24px; }
+.variant-grid { margin-top: 14px; }
+.variant-card { border: 1px solid var(--color-line); border-top: 3px solid var(--color-accent-2);
+  background: white; padding: 18px; display: flex; flex-direction: column; min-width: 0; }
+.variant-flag { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700;
+  color: var(--color-ink); background: var(--color-accent-2-tint); display: inline-block;
+  padding: 3px 8px; margin: 0 0 10px; }
+.variant-card h3 { font-family: var(--font-code); font-weight: 400; font-size: 18px; line-height: 1.3;
+  letter-spacing: -.03em; overflow-wrap: anywhere; }
+.variant-card p { font-size: 15px; color: var(--color-muted); margin-top: 8px; }
+.variant-card .card-actions { margin-top: auto; padding-top: 16px; display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 599px) {
+  .variant-block { margin-bottom: 20px; }
+  .variant-title { font-size: 21px; }
+  .variant-card { padding: 16px; }
+  .variant-card .btn { width: 100%; }
+}
+/* o contador da busca simples agora pode citar a variante ("1 versão especial sob consulta para …”):
+   quebra a linha em vez de esticar a página no celular (o #result-count é nowrap por causa da barra da lista) */
+#busca-simples #result-count { white-space: normal; overflow-wrap: anywhere; }
