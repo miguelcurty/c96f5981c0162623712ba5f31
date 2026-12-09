@@ -26,7 +26,7 @@
     [/branc|white|natural/, 'Branco'], [/laranj|orange/, 'Laranja'], [/amarel|yellow/, 'Amarelo']
   ];
   var ESTILOS = [
-    [/receptac|tomada/, 'Receptáculo'], [/plug|plugue/, 'Plug']
+    [/receptac|tomada/, 'Receptáculo'], [/plug|plugue/, 'Plugue']
   ];
   var GENERO = [
     [/femea|soquete|socket|tomada/, 'Soquete'], [/macho|pino|\bpin\b/, 'Pino']
