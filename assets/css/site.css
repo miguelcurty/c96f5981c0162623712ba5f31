@@ -163,6 +163,8 @@ body { text-rendering: optimizeLegibility; }
 .check-grid .check .n { display: none; }
 .check.off { opacity: .45; }
 .check.off input { cursor: not-allowed; }
+#busca-layout .check.off, #busca-layout .check.off input { cursor: pointer; }
+#busca-layout .check.off:hover { opacity: .8; }
 .filters-bar, .filters-foot { display: none; }
 @media (max-width: 900px) {
   .filters.open { display: block; position: fixed; inset: 0; z-index: 120; margin: 0; border: 0; border-radius: 0; background: #fff; overflow-y: auto; padding: 0 20px 96px; -webkit-overflow-scrolling: touch; }

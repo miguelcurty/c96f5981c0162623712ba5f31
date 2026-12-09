@@ -238,11 +238,16 @@
 
   /* ---------------------------------------------------------------- busca */
   var IDX = null;
+  // grafias do mesmo tipo de carcaça vindas de fontes diferentes viram uma só opção de filtro
+  function estiloNorm(e) { e = e || ''; return ({ 'Plug': 'Plugue', 'Recaptáculo': 'Receptáculo', 'Receptacle': 'Receptáculo' })[e] || e; }
+
+  function corNorm(c) { c = c || ''; return ({ 'Black': 'Preto', 'Gray': 'Cinza', 'Grey': 'Cinza', 'Green': 'Verde', 'Brown': 'Marrom', 'White': 'Branco', 'Orange': 'Laranja', 'Red': 'Vermelho', 'Blue': 'Azul', 'Yellow': 'Amarelo' })[c] || c; }
+
   function indiceBusca() {
     if (IDX) return IDX;
     IDX = (window.BUSCA || []).map(function (b) {
       var p = POR[b.p] || {};
-      return { p: b.p, s: b.s, d: b.d || p.d, v: b.v || p.v || 0, e: p.e || '', c: p.c || '',
+      return { p: b.p, s: b.s, d: String(b.d || p.d || '').replace(/^Plug\b/, 'Plugue').replace(/\bBlack\b/, 'Preto'), v: b.v || p.v || 0, e: estiloNorm(p.e), c: corNorm(p.c),
         se: p.se || '', t: p.t || '', g: p.g || '', bt: p.bt || '', i: p.i || '', ca: b.ca || '' };
     });
     return IDX;
@@ -328,6 +333,7 @@
   function filtros(idLista) {
     var painel = $('#filtros');
     var lista = idLista || 'results';
+    var naBusca = lista === 'results-filtrados';
     var jaLigado = !!window.__filtrosLigados;   // botões globais (abrir, Esc, ordenar) só uma vez; o painel pode ser refeito a cada busca
     window.__filtrosLigados = true;
     // cada bloco de filtro vira uma "pasta" (abre e fecha ao clicar); a pasta mostra quantas opções estão marcadas
@@ -372,8 +378,10 @@
         cartoes.forEach(function (k) { if (k.dataset[campo] === c.value && passa(k, sel, c.name)) q++; });
         var lab = c.closest('label'), sp = lab && lab.querySelector('.n');
         if (sp) sp.textContent = q;
-        c.disabled = (q === 0 && !c.checked);
-        if (lab) lab.classList.toggle('off', c.disabled);
+        var fora = (q === 0 && !c.checked);
+        // na busca, opção fora do resultado continua clicável: leva ao catálogo inteiro com esse filtro
+        c.disabled = naBusca ? false : fora;
+        if (lab) { lab.classList.toggle('off', fora); lab.title = (naBusca && fora) ? 'Ver ' + c.value + ' no catálogo inteiro' : ''; }
       });
       // marcador na pasta: quantas opções marcadas; pasta com marcação fica aberta
       $$('#filtros details.filter-group').forEach(function (d) {
@@ -403,7 +411,16 @@
       });
       try { history.replaceState(null, '', u); } catch (e) { }
     }
-    caixas.forEach(function (c) { c.addEventListener('change', aplicar); });
+    caixas.forEach(function (c) {
+      c.addEventListener('change', function () {
+        var lab = c.closest('label');
+        if (naBusca && c.checked && lab && lab.classList.contains('off')) {
+          location.href = BASE + 'catalogo.html?' + encodeURIComponent(c.name) + '=' + encodeURIComponent(c.value);
+          return;
+        }
+        aplicar();
+      });
+    });
     document.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('[data-limpar-filtro]');
       if (!b) return;
@@ -527,7 +544,9 @@
       var layout = $('#busca-layout'), simples = $('#results'), filtrados = $('#results-filtrados'), painelF = $('#filtros');
       if (r.items.length && layout && filtrados && painelF) {
         // resultados no formato do catálogo: filtros por série, categoria, vias, carcaça e cor (só as opções que existem nesta busca)
-        var uniq = function (f) { var o = {}; r.items.forEach(function (x) { var v = f(x); if (v !== '' && v != null) o[v] = 1; }); return Object.keys(o); };
+        // as opções vêm do catálogo inteiro (igual à página do catálogo), não só do que a busca achou;
+        // o que não existe nesta busca aparece desativado com 0, e o chip da busca permite voltar ao catálogo todo
+        var uniq = function (f) { var o = {}; indiceBusca().forEach(function (x) { var v = f(x); if (v !== '' && v != null && v !== '0') o[v] = 1; }); return Object.keys(o); };
         var grupo = function (nome, titulo, vals, grade) {
           if (vals.length < 2) return '';
           return '<fieldset class="filter-group"><legend>' + titulo + '</legend>' + (grade ? '<div class="check-grid">' : '') +
@@ -536,6 +555,8 @@
         };
         var ord = function (v) { return v.sort(function (x, y) { return String(x).localeCompare(String(y), 'pt-BR', { numeric: true }); }); };
         painelF.innerHTML = '<div class="spread"><h3>Filtros</h3><button class="btn quiet" type="button" data-clear>Limpar</button></div>' +
+          '<p class="chips-filtro busca-chip"><a class="chip" href="' + BASE + 'catalogo.html" title="Ver o catálogo inteiro com todos os filtros">Busca: ' + esc(eco) +
+          ' <span aria-hidden="true">×</span><span class="visually-hidden">remover a busca e ver o catálogo inteiro</span></a></p>' +
           grupo('serie', 'Série', ord(uniq(function (x) { return (POR[x.p] || {}).se; })), false) +
           grupo('cat', 'Categoria', ord(uniq(function (x) { return x.ca; })), false) +
           grupo('vias', 'Vias', ord(uniq(function (x) { return x.v ? String(x.v) : ''; })), true) +
