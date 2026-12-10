@@ -458,3 +458,108 @@ select[data-sort] { min-width: 150px; }
 /* o contador da busca simples agora pode citar a variante ("1 versão especial sob consulta para …”):
    quebra a linha em vez de esticar a página no celular (o #result-count é nowrap por causa da barra da lista) */
 #busca-simples #result-count { white-space: normal; overflow-wrap: anywhere; }
+
+/* ---------------------------------------------------------------- kit v2 (10/12/2026)
+   Janela "Complete o conjunto": obrigatório → terminais (escolha o tipo) → contrapeça → opcionais.
+   Tokens do design system (nada de cor nova), fios de 1px, raio 4/6, código em mono. Celular primeiro. */
+.dialog.kit { max-width: min(760px, calc(100vw - 24px)); }
+.dialog.kit .dialog-body { padding: 0; }
+
+.kit-topo { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 14px; align-items: center;
+  padding: 16px 20px 14px; background: var(--color-surface); }
+.kit-topo-img { width: 84px; height: 64px; object-fit: contain; }
+.kit-topo-t { font-size: 17px; line-height: 1.3; display: block; overflow-wrap: anywhere; }
+.kit-sub { font-size: 15px; color: var(--color-muted); margin-top: 3px; }
+
+/* o aviso (toast) dentro da janela: o <dialog> fica na top layer e cobre o toast do <body> */
+.dialog-aviso { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 20px; background: var(--color-ink); color: #fff; font-size: 14px; line-height: 1.35; }
+.dialog-aviso[hidden] { display: none; }
+.dialog-aviso button { color: #fff; text-decoration: underline; border: 0; background: none; min-height: 32px; padding: 0 4px; }
+
+#kit-form { display: flex; flex-direction: column; }
+.kit-bloco { padding: 16px 20px 8px; border-top: 1px solid var(--color-line); }
+.kit-bloco-t { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700;
+  color: var(--color-ink); margin: 0 0 10px; }
+.kit-bloco-t .muted { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.kit-nota { margin-top: 10px; max-width: 62ch; }
+
+/* peça avulsa: trava, contrapeça, opcional */
+.kit-item { display: grid; grid-template-columns: 22px 56px minmax(0, 1fr) auto; gap: 10px; align-items: center;
+  padding: 8px 10px; border: 1px solid var(--color-line); border-radius: var(--radius-control); background: #fff; cursor: pointer; }
+.kit-item + .kit-item, .kit-item + .kit-tam, .kit-tam + .kit-item { margin-top: 8px; }
+.kit-item input[type=checkbox] { width: 20px; height: 20px; margin: 0; accent-color: var(--color-accent); }
+.kit-thumb-wrap { display: grid; place-items: center; width: 56px; height: 46px; }
+.kit-thumb { width: 100%; height: 100%; object-fit: contain; }
+.kit-item-t { display: grid; gap: 1px; min-width: 0; }
+.kit-item-t strong { font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.kit-item-t .small { font-size: 14px; }
+.kit-conta { font-size: 13px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.kit-item-ns { grid-template-columns: 56px minmax(0, 1fr); background: var(--color-surface); cursor: default; }
+
+.kit-qtd { display: inline-block; }
+.kit-qtd input { width: 78px; min-height: 40px; text-align: center; font-family: var(--font-code); font-size: 15px;
+  border: 1px solid var(--color-control); border-radius: var(--radius-control); background: #fff; padding: 4px 6px; }
+
+/* terminais: dois cartões lado a lado (estampado × sólido) */
+.kit-tam-t { font-size: 14px; font-weight: 600; margin: 6px 0 8px; }
+.kit-tipos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.kit-card { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 12px;
+  border: 1px solid var(--color-line); border-radius: var(--radius-control); background: #fff; }
+.kit-card-t { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; }
+.kit-card-t .muted { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.kit-card-img { display: grid; place-items: center; height: 52px; }
+.kit-card-img .kit-thumb { width: 88px; height: 52px; }
+.kit-card-vazio { background: var(--color-surface); border-style: dashed; }
+.kit-opc { display: grid; gap: 4px; padding-top: 6px; border-top: 1px solid var(--color-grid); }
+.kit-opc:first-of-type { border-top: 0; padding-top: 0; }
+.kit-opt { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: center; cursor: pointer; }
+.kit-opt input[type=radio] { width: 20px; height: 20px; margin: 0; accent-color: var(--color-accent); }
+.kit-opt-t { display: grid; min-width: 0; }
+.kit-opt-t strong { font-size: 14px; line-height: 1.25; overflow-wrap: anywhere; }
+.kit-opt-t .small { font-size: 13px; }
+.kit-opc .kit-conta { font-size: 12px; margin-left: 28px; }
+.kit-opc .kit-qtd { margin-left: 28px; }
+.kit-opc .kit-qtd input { width: 100%; max-width: 120px; min-height: 40px; }
+
+/* rodapé fixo com o total */
+.dialog.kit #kit-form .kit-acoes { position: sticky; bottom: 0; z-index: 2; display: grid; gap: 8px;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: #fff;
+  border-top: 1px solid var(--color-line); margin-top: 8px; }
+.dialog.kit #kit-form .kit-acoes .btn { margin: 0; }
+.dialog.kit #kit-form .kit-acoes .btn[disabled] { opacity: 1; }
+
+@media (min-width: 600px) {
+  .kit-topo { padding: 18px 24px 16px; grid-template-columns: 104px minmax(0, 1fr); }
+  .kit-topo-img { width: 104px; height: 78px; }
+  .kit-bloco { padding: 18px 24px 10px; }
+  .kit-card-img { height: 64px; }
+  .kit-card-img .kit-thumb { width: 112px; height: 64px; }
+  .dialog.kit #kit-form .kit-acoes { padding: 14px 24px calc(14px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 380px) {
+  .kit-tipos { grid-template-columns: 1fr; }
+  .kit-item { grid-template-columns: 22px 48px minmax(0, 1fr); }
+  .kit-item .kit-qtd { grid-column: 3; }
+  .kit-item .kit-qtd input { width: 100%; }
+}
+
+/* ajustes do kit v2 depois do print (10/12): fio da foto não repete o do cartão; celular mais enxuto */
+.kit-card-img + .kit-opc { border-top: 0; padding-top: 0; }
+@media (max-width: 599px) {
+  .kit-card { padding: 10px; gap: 6px; }
+  .kit-card-img { height: 42px; }
+  .kit-card-img .kit-thumb { width: 76px; height: 42px; }
+  .kit-card-t { font-size: 11px; }
+  .kit-opt-t strong { font-size: 13px; }
+  .kit-opc .kit-conta { font-size: 11.5px; margin-left: 26px; }
+  .kit-opc .kit-qtd { margin-left: 0; }
+  .kit-opc .kit-qtd input { max-width: none; }
+  .kit-tam-t { font-size: 13px; }
+  .kit-item { padding: 8px; gap: 8px; }
+  .kit-item-t .small { font-size: 13px; }
+  .dialog-aviso { font-size: 13px; padding: 8px 16px; }
+}
+
+/* 10/12 Carlos: tabela larga rola dentro do bloco no celular (como-escolher estourava em 390 px) */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }

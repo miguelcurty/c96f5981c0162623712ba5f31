@@ -108,6 +108,13 @@
     $('#dialog-content', dialogo).innerHTML = html;
     if (!dialogo.open) dialogo.showModal();
     document.body.classList.add('modal-open');
+    // o toast do <body> fica atrás do dialog (top layer): se havia um aviso na tela, ele passa para
+    // dentro da janela — o cliente vê o "… na lista" que antes ficava escondido (regra 4)
+    var t = $('#toast');
+    if (t && !t.hidden && t.textContent) {
+      t.hidden = true;
+      avisoNoDialogo(dialogo, t.textContent, false);
+    }
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       dialogo.animate([{ opacity: .6, transform: modo === 'drawer' ? 'translateX(24px)' : 'translateY(8px)' },
         { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.32,.72,0,1)' });
@@ -133,9 +140,11 @@
       (x.kitOf ? '<p class="small">Relacionado a <span class="mono">' + esc(x.kitOf) + '</span></p>' : '') +
       '<div class="row"><div class="quantity">' +
       '<button type="button" data-passo="-1" data-linha="' + i + '" aria-label="Diminuir ' + esc(p.p) + '">−</button>' +
-      '<input type="number" inputmode="numeric" min="1" max="99999" value="' + x.qty + '" data-qtd="' + i + '" aria-label="Quantidade de ' + esc(p.p) + '">' +
+      '<input type="number" inputmode="numeric" min="' + (ehEstampado(p.p) ? PACOTE_ESTAMPADO : 1) + '" max="99999" step="' +
+      (ehEstampado(p.p) ? PACOTE_ESTAMPADO : 1) + '" value="' + x.qty + '" data-qtd="' + i + '" aria-label="Quantidade de ' + esc(p.p) + '">' +
       '<button type="button" data-passo="1" data-linha="' + i + '" aria-label="Aumentar ' + esc(p.p) + '">+</button></div>' +
       '<button class="btn quiet" type="button" data-remover="' + i + '">Remover</button></div>' +
+      (ehEstampado(p.p) ? '<p class="item-notice">Terminal estampado: vendido em pacotes de 20.</p>' : '') +
       '<p class="print-url" hidden>' + esc(urlAbsoluta(p)) + '</p>' +
       (x.note ? '<p class="print-item-note" hidden>Observação: ' + esc(x.note) + '</p>' : '') +
       '</div><div class="item-note field"><label for="nota-' + i + '">Observação do item <span class="muted">(opcional)</span></label>' +
@@ -158,31 +167,172 @@
   }
 
   /* ---------------------------------------------------------------- kit */
+  // Regra 1 do briefing v2: terminal ESTAMPADO (1060-/1062-) é vendido só de 20 em 20 (pacote da
+  // Connect). A conta é: quantidade por conector × nº de conectores e, no estampado, arredonda para
+  // cima no múltiplo de 20 (64 → 80; 2 → 20). Sólido não arredonda.
+  var PACOTE_ESTAMPADO = 20;
+  function ehEstampado(pn) { return /^10(60|62)-/.test(String(pn || '').toUpperCase()); }
+  function pacote(n) {
+    n = Number(n) || 0;
+    return Math.max(PACOTE_ESTAMPADO, Math.ceil(n / PACOTE_ESTAMPADO) * PACOTE_ESTAMPADO);
+  }
+  function qtdSugerida(it, n) {
+    var v = (Number(it.q) || 1) * (it.mul ? n : 1);
+    return it.f === 'estampado' ? pacote(v) : v;
+  }
+  function contaKit(it, n) {
+    if (!it.mul) return '1 unidade';
+    if (it.b === 'trava') return '1 por conector · ' + n + (n === 1 ? ' conector' : ' conectores') + ' = ' + n * (Number(it.q) || 1);
+    var por = Number(it.q) || 1;
+    var base = por * n;
+    var txt = n + (n === 1 ? ' conector × ' : ' conectores × ') + por +
+      (it.b === 'term' ? ' vias' : ' por conector') + ' = ' + base;
+    if (it.f === 'estampado') txt += ' · pacote de 20 → ' + pacote(base);
+    return txt;
+  }
+  function kitImg(pn) {
+    var c = POR[pn];
+    return (c && c.i)
+      ? '<img class="kit-thumb" src="' + foto(c, 1, 480) + '" width="480" height="360" alt="' + esc(c.d) + '" loading="lazy">'
+      : '<span class="thumb-empty" aria-hidden="true"></span>';
+  }
+  function kitQtdHtml(it, n) {
+    var p = it.f === 'estampado' ? PACOTE_ESTAMPADO : 1;
+    return '<span class="kit-qtd"><input type="number" inputmode="numeric" min="' + p + '" max="99999" step="' + p +
+      '" value="' + qtdSugerida(it, n) + '" data-kitq="' + esc(it.p) + '" aria-label="Quantidade de ' + esc(it.p) + '"></span>';
+  }
+  function kitCartao(fab, lista, grupo, n, tituloVazio) {
+    var titulo = fab === 'estampado' ? 'Estampado' : 'Sólido';
+    var dif = fab === 'estampado' ? 'econômico · volume' : 'usinado · reparo';
+    if (!lista || !lista.length) {
+      return '<div class="kit-card kit-card-vazio"><p class="kit-card-t">' + titulo +
+        '</p><p class="small muted">' + esc(tituloVazio || 'Sem esta opção neste tamanho — só o outro tipo.') + '</p></div>';
+    }
+    var ops = lista.map(function (it) {
+      return '<div class="kit-opc"><label class="kit-opt"><input type="radio" name="' + grupo + '" value="' + esc(it.p) + '">' +
+        '<span class="kit-opt-t"><strong class="mono" translate="no">' + esc(it.p) + '</strong>' +
+        '<span class="small muted">fio ' + esc(it.bt || '—') + ' AWG</span></span></label>' +
+        '<p class="kit-conta">' + contaKit(it, n) + '</p>' + kitQtdHtml(it, n) + '</div>';
+    }).join('');
+    return '<div class="kit-card"><p class="kit-card-t">' + titulo + ' <span class="muted">· ' + dif + '</span></p>' +
+      '<div class="kit-card-img">' + kitImg(lista[0].p) + '</div>' + ops + '</div>';
+  }
+  function kitTerminais(porTamanho, vias, n, prefixo) {
+    var tams = Object.keys(porTamanho).sort(function (a, b) { return (Number(a) || 99) - (Number(b) || 99); });
+    var out = [];
+    tams.forEach(function (z) {
+      var lista = porTamanho[z];
+      var est = lista.filter(function (x) { return x.f === 'estampado'; });
+      var sol = lista.filter(function (x) { return x.f === 'solido'; });
+      var q = (vias && vias[z]) ? vias[z] : (lista[0].q || '');
+      out.push('<div class="kit-tam"><p class="kit-tam-t">Tamanho ' + esc(z) + ' · ' + esc(String(q)) +
+        (String(q) === '1' ? ' contato' : ' contatos') + ' por conector</p><div class="kit-tipos">' +
+        kitCartao('estampado', est, prefixo + 'e' + z, n,
+                  'Não existe terminal estampado no tamanho ' + z + ' — só o sólido.') +
+        kitCartao('solido', sol, prefixo + 's' + z, n) + '</div></div>');
+    });
+    return out.join('');
+  }
+  function kitItem(pn, rot, n, marcado, it) {
+    var qtd = it ? kitQtdHtml(it, n) : '';
+    var conta = it ? '<span class="kit-conta">' + contaKit(it, n) + '</span>' : '';
+    return '<label class="kit-item"><input type="checkbox" name="kit" value="' + esc(pn) + '"' + (marcado ? ' checked' : '') + '>' +
+      '<span class="kit-thumb-wrap">' + kitImg(pn) + '</span>' +
+      '<span class="kit-item-t"><strong class="mono" translate="no">' + esc(pn) + '</strong>' +
+      '<span class="small muted">' + esc(rot) + '</span>' + conta + '</span>' + qtd + '</label>';
+  }
+
+  function termObj(a) { return { b: 'term', f: a[0] === 'e' ? 'estampado' : 'solido', p: a[1], z: a[2], q: a[3], bt: a[4], ns: a[5], mul: 1 }; }
+
   function ofertaKit(pn, qtd) {
     var p = POR[pn];
-    if (!p || !p.x || !p.x.length) return;
-    var rotulos = {};
-    (p.xa || []).forEach(function (par) { rotulos[par[0]] = par[1]; });
-    var linhas = p.x.map(function (q, i) {
-      var c = POR[q];
-      if (!c) return '';
-      var num = (p.xq && p.xq[c.p]) || (i < 2 ? qtd : '');
-      return '<div class="kit-row"><input id="kit-' + i + '" name="kit" type="checkbox" value="' + esc(c.p) + '" aria-label="Incluir ' + esc(c.p) + '">' +
-        (c.i ? '<img class="related-thumb" src="' + foto(c, 1, 480) + '" width="480" height="360" alt="' + esc(c.d) + '">' : '<span class="thumb-empty"></span>') +
-        '<div><label for="kit-' + i + '"><strong class="mono" translate="no">' + esc(c.p) + '</strong><p>' + esc(c.d) + '</p>' +
-        (rotulos[c.p] ? '<p class="small muted">' + esc(rotulos[c.p]) + '</p>' : '') + '</label>' +
-        '<div class="field"><label class="small" for="kitq-' + i + '">Quantidade</label>' +
-        '<input id="kitq-' + i + '" class="input" data-kitq="' + esc(c.p) + '" type="number" min="1" max="99999" value="' + num + '" placeholder="Informe…"></div></div></div>';
-    }).join('');
-    abrirDialogo('Complete o conjunto.', '<div class="kit-intro">' +
-      (p.i ? '<img class="related-thumb" src="' + foto(p, 1, 480) + '" width="480" height="360" alt="' + esc(p.d) + '">' : '') +
-      '<div><strong class="mono">' + esc(p.p) + '</strong><p class="small muted">' + qtd +
-      ' ' + (qtd === 1 ? 'unidade adicionada' : 'unidades adicionadas') + ' à lista.</p></div></div>' +
-      '<p class="small muted">Marque só o que você precisa. Componentes não inclusos na carcaça.</p>' +
-      '<form id="kit-form">' + linhas +
-      '<p class="small muted mt-sm">Quantidade sugerida = uma peça por cavidade. Ajuste se for usar menos cavidades.</p>' +
-      '<div class="kit-acoes"><button class="btn primary full mt" type="submit">Adicionar componentes marcados</button>' +
-      '<button class="btn quiet full mt-sm" type="button" data-pular>Continuar só com a carcaça</button></div></form>', 'kit');
+    var itens = (p && p.xk) || [];
+    if (!p || !itens.length) return;
+    var n = Math.max(1, Math.round(Number(qtd) || 1));
+    var kv = p.kv || {};
+    var trava = [], termos = {}, contras = [], opcs = [];
+    itens.forEach(function (a) {
+      var t = a[0];
+      if (t === 't') trava.push({ p: a[1], r: a[2], q: a[3], ns: !!a[4], mul: 1, b: 'trava', f: '' });
+      else if (t === 'e' || t === 's') { var o = termObj(a); (termos[o.z] = termos[o.z] || []).push(o); }
+      else if (t === 'c') contras.push({ p: a[1], r: a[2], q: a[3], ns: !!a[4], mul: 1, b: 'contra', f: '',
+        g: a[5] || '', i: a[6] || '',
+        tv: (a[7] || []).map(function (x) { return { p: x[0], r: x[1], q: x[2], ns: !!x[3] }; }),
+        tm: (a[8] || []).map(termObj) });
+      else opcs.push({ p: a[1], r: a[2] });
+    });
+    var H = [];
+    // cabeçalho: foto do conector + "8× DT04-08PA adicionados" + "Para montar, você vai precisar de:"
+    H.push('<div class="kit-topo">' +
+      (p.i ? '<img class="kit-topo-img" src="' + foto(p, 1, 480) + '" width="480" height="360" alt="' + esc(p.d) + '">' : '') +
+      '<div><strong class="kit-topo-t">' + n + '× <span class="mono" translate="no">' + esc(p.p) + '</span> ' +
+      (n === 1 ? 'adicionado à lista' : 'adicionados à lista') + '</strong>' +
+      '<p class="kit-sub">Para montar, você vai precisar de:</p></div></div>');
+
+    if (trava.length) {
+      H.push('<section class="kit-bloco"><h3 class="kit-bloco-t">Obrigatório</h3>');
+      trava.forEach(function (it) {
+        if (it.ns) {
+          H.push('<div class="kit-item kit-item-ns"><span class="kit-thumb-wrap"><span class="thumb-empty" aria-hidden="true"></span></span>' +
+            '<span class="kit-item-t"><strong class="mono" translate="no">' + esc(it.p) + '</strong>' +
+            '<span class="small muted">' + esc(it.r) + '</span>' +
+            '<span class="small muted">Código do catálogo TE 2016 sem página nesta loja: sob consulta.</span></span></div>');
+        } else {
+          H.push(kitItem(it.p, it.r, n, true, it));
+        }
+      });
+      H.push('</section>');
+    }
+
+    if (Object.keys(termos).length) {
+      H.push('<section class="kit-bloco"><h3 class="kit-bloco-t">Terminais <span class="muted">— escolha o tipo</span></h3>' +
+        kitTerminais(termos, kv.m, n, 'kit-') +
+        '<p class="small muted kit-nota">O estampado é o econômico, de produção em volume; o sólido é usinado, ' +
+        'mais robusto, e vai melhor no reparo. Os outros códigos de terminal ficam na ficha do produto.</p></section>');
+    }
+
+    contras.forEach(function (cp, ci) {
+      H.push('<section class="kit-bloco"><h3 class="kit-bloco-t">Contrapeça</h3>');
+      if (cp.ns) {
+        H.push('<div class="kit-item kit-item-ns"><span class="kit-thumb-wrap"><span class="thumb-empty" aria-hidden="true"></span></span>' +
+          '<span class="kit-item-t"><strong class="mono" translate="no">' + esc(cp.p) + '</strong>' +
+          '<span class="small muted">' + esc(cp.r) + '</span>' +
+          '<span class="small muted">Código do catálogo TE 2016 sem página nesta loja: sob consulta.</span></span></div>');
+      } else {
+        H.push(kitItem(cp.p, 'O outro lado do conjunto', n, false, cp));
+      }
+      (cp.tv || []).forEach(function (t) {
+        H.push(kitItem(t.p, t.r, n, false, { q: t.q, mul: 1, b: 'trava', f: '' }));
+      });
+      var porT = {};
+      (cp.tm || []).forEach(function (t) { (porT[t.z] = porT[t.z] || []).push(t); });
+      if (Object.keys(porT).length && !kv.h) H.push(kitTerminais(porT, kv.m, n, 'kit-c' + ci + '-'));
+      H.push('</section>');
+    });
+
+    if (opcs.length) {
+      H.push('<section class="kit-bloco"><h3 class="kit-bloco-t">Opcionais</h3>');
+      opcs.forEach(function (it) { H.push(kitItem(it.p, it.r, n, false, { q: 1, mul: 0, b: 'opc', f: '' })); });
+      H.push('</section>');
+    }
+
+    H.push('<div class="kit-acoes"><button class="btn primary full" type="submit" data-kit-add disabled>Nenhum item marcado</button>' +
+      '<button class="btn quiet full" type="button" data-pular>Continuar só com a carcaça</button></div>');
+    abrirDialogo('Complete o conjunto.', '<form id="kit-form">' + H.join('') + '</form>', 'kit');
+    atualizarTotalKit();
+  }
+
+  // rodapé fixo com o total: o botão diz quantos itens vão entrar na lista
+  function atualizarTotalKit() {
+    var f = $('#kit-form');
+    if (!f) return;
+    var b = f.querySelector('[data-kit-add]');
+    if (!b) return;
+    var marcados = $$('input[name=kit]:checked, input[type=radio]:checked', f).filter(function (c) { return !c.disabled; });
+    b.textContent = marcados.length
+      ? 'Adicionar ' + marcados.length + (marcados.length === 1 ? ' item' : ' itens')
+      : 'Nenhum item marcado';
+    b.disabled = !marcados.length;
   }
 
   /* ---------------------------------------------------------------- mensagem */
@@ -702,11 +852,27 @@
     var qtd = $('.order-panel .quantity');
     if (qtd) {
       var campo = qtd.querySelector('input');
+      var alvoPn = campo.getAttribute('data-qty') || document.body.getAttribute('data-pn') || '';
       qtd.addEventListener('click', function (e) {
         var b = e.target.closest('[data-step]');
         if (!b) return;
-        var n = Math.max(1, Math.min(99999, (Number(campo.value) || 1) + Number(b.getAttribute('data-step'))));
-        campo.value = n;
+        var dir = Number(b.getAttribute('data-step'));
+        var atual = Number(campo.value) || 1;
+        // terminal estampado: o "+" soma um pacote de 20 (regra 1 do briefing v2)
+        var n = ehEstampado(alvoPn)
+          ? (dir > 0 ? pacote(atual + 1) : Math.max(PACOTE_ESTAMPADO, pacote(atual) - PACOTE_ESTAMPADO))
+          : Math.max(1, Math.min(99999, atual + dir));
+        campo.value = Math.min(99999, n);
+      });
+      // terminal estampado digitado à mão: 30 vira 40 (pacote de 20), com o aviso
+      campo.addEventListener('change', function () {
+        if (!ehEstampado(alvoPn)) return;
+        var v = Math.max(1, Math.min(99999, Math.round(Number(campo.value)) || PACOTE_ESTAMPADO));
+        var pv = Math.min(99999, pacote(v));
+        if (pv !== v) {
+          campo.value = pv;
+          toast('Terminal estampado é vendido em pacotes de 20 — quantidade ajustada para ' + pv + '.');
+        }
       });
     }
   }
@@ -762,8 +928,13 @@
   }
 
   /* ---------------------------------------------------------------- util */
-  var timerToast;
+  var timerToast, timerAviso;
   function toast(txt, desfazer) {
+    // A janela é um <dialog> aberto com showModal(): ele vive na *top layer* do navegador e fica
+    // acima de qualquer z-index — o toast no <body> aparecia atrás dela (caso real do Miguel).
+    // Com janela aberta o aviso vai para DENTRO dela (regra 4 do briefing v2).
+    var d = document.querySelector('dialog[open]');
+    if (d) { avisoNoDialogo(d, txt, desfazer); return; }
     var el = $('#toast');
     if (!el) {
       el = document.createElement('div');
@@ -774,6 +945,23 @@
     el.hidden = false;
     clearTimeout(timerToast);
     timerToast = setTimeout(function () { el.hidden = true; }, desfazer ? 9000 : 4000);
+  }
+  // aviso dentro da janela: linha visível abaixo do título, com o mesmo texto do toast
+  function avisoNoDialogo(d, txt, desfazer) {
+    var el = d.querySelector('.dialog-aviso');
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'dialog-aviso';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      var head = d.querySelector('.dialog-head');
+      if (head && head.nextSibling) d.insertBefore(el, head.nextSibling);
+      else d.appendChild(el);
+    }
+    el.innerHTML = esc(txt) + (desfazer ? '<button type="button" data-desfazer>Desfazer</button>' : '');
+    el.hidden = false;
+    clearTimeout(timerAviso);
+    timerAviso = setTimeout(function () { el.hidden = true; }, desfazer ? 9000 : 5000);
   }
 
   function ligarBotoes() {
@@ -814,7 +1002,10 @@
       var n = state.items[i];
       if (n) {
         var delta = Number(passo.getAttribute('data-passo'));
-        n.qty = Math.max(1, Math.min(99999, n.qty + delta));
+        // terminal estampado: passo de 20 (pacote comercial da Connect)
+        n.qty = ehEstampado(n.pn)
+          ? (delta > 0 ? pacote(n.qty + 1) : Math.max(PACOTE_ESTAMPADO, pacote(n.qty) - PACOTE_ESTAMPADO))
+          : Math.max(1, Math.min(99999, n.qty + delta));
         salvar(); redesenharListas();
       }
       return;
@@ -834,9 +1025,18 @@
     var campo = e.target;
     if (!campo.hasAttribute || !campo.hasAttribute('data-qtd')) return;
     var bruto = Number(campo.value), v = Math.max(1, Math.min(99999, Math.round(bruto) || 1));
-    if (String(v) !== String(campo.value).trim()) { campo.value = v; toast('Quantidade ajustada para ' + v + ' (de 1 a 99.999, número inteiro).'); }
     var i = Number(campo.getAttribute('data-qtd'));
-    if (state.items[i]) { state.items[i].qty = v; salvar(); }
+    var item = state.items[i];
+    // terminal estampado é vendido de 20 em 20: digitar 30 vira 40 (regra 1 do briefing v2)
+    if (item && ehEstampado(item.pn) && v !== pacote(v)) {
+      var pv = Math.min(99999, pacote(v));
+      campo.value = pv;
+      if (item) { item.qty = pv; salvar(); }
+      toast('Terminal estampado é vendido em pacotes de 20 — quantidade ajustada para ' + pv + '.');
+      return;
+    }
+    if (String(v) !== String(campo.value).trim()) { campo.value = v; toast('Quantidade ajustada para ' + v + ' (de 1 a 99.999, número inteiro).'); }
+    if (item) { item.qty = v; salvar(); }
   });
 
   document.addEventListener('input', function (e) {
@@ -850,27 +1050,45 @@
       var j = Number(campo.getAttribute('data-nota'));
       if (state.items[j]) { state.items[j].note = campo.value.slice(0, 240); salvar(); }
     }
+    // janela do conjunto: cada marcação atualiza o total do rodapé
+    if (campo.closest && campo.closest('#kit-form')) atualizarTotalKit();
+  });
+  document.addEventListener('change', function (e) {
+    var campo = e.target;
+    if (campo.closest && campo.closest('#kit-form') && !campo.hasAttribute('data-kitq')) { atualizarTotalKit(); return; }
+    if (!campo.hasAttribute || !campo.hasAttribute('data-kitq')) return;
+    if (!campo.closest || !campo.closest('#kit-form')) return;
+    if (ehEstampado(campo.getAttribute('data-kitq'))) {
+      var n = Math.max(1, Math.min(99999, Math.round(Number(campo.value)) || PACOTE_ESTAMPADO));
+      var pv = Math.min(99999, pacote(n));
+      if (pv !== n) { campo.value = pv; toast('Terminal estampado é vendido em pacotes de 20 — quantidade ajustada para ' + pv + '.'); }
+    }
+    atualizarTotalKit();
   });
 
   document.addEventListener('submit', function (e) {
     var f = e.target;
     if (f.id !== 'kit-form') return;
     e.preventDefault();
-    var marcados = $$('input[name=kit]:checked', f);
+    var marcados = $$('input[name=kit]:checked, input[type=radio]:checked', f);
     var erro = null;
     var itens = [];
     marcados.forEach(function (c) {
       var pn = c.value;
-      var q = $('[data-kitq="' + pn + '"]', f);
+      // a quantidade é a do próprio cartão da peça (dois blocos podem repetir o mesmo PN — a
+      // contrapeça de 2 plugs de um header, por exemplo)
+      var caixa = c.closest('.kit-opc') || c.closest('.kit-item');
+      var q = caixa ? caixa.querySelector('[data-kitq]') : null;
       var n = Number(q && q.value);
       if (!isFinite(n) || n < 1 || n > 99999 || (q && q.value === '')) { erro = pn; return; }
-      itens.push({ pn: pn, qty: Math.round(n) });
+      n = Math.round(n);
+      if (ehEstampado(pn)) { n = pacote(n); if (q) q.value = n; }   // vendido de 20 em 20
+      itens.push({ pn: pn, qty: n });
     });
     if (erro) { toast('Informe a quantidade de ' + erro + ' (1 a 99.999).'); return; }
     var dono = document.body.getAttribute('data-pn') || (state.items[state.items.length - 1] || {}).pn || '';
     itens.forEach(function (x) {
       var pn = x.pn;
-      var kit = (POR[pn] && POR[pn].x || []).length ? '' : '';
       var igual = state.items.filter(function (y) { return y.pn === pn && y.kitOf === dono; })[0];
       if (igual) igual.qty = Math.min(99999, igual.qty + x.qty);
       else state.items.push({ pn: pn, qty: x.qty, note: '', kitOf: dono });
