@@ -589,3 +589,191 @@ select[data-sort] { min-width: 150px; }
 .via-face--consulta { border-style: dashed; background: transparent; }
 .via-face--consulta svg { color: var(--color-muted); }
 .via-face--consulta small { font-style: italic; }
+
+/* ---------------------------------------------------------------- reunião 1617 (11/12/2026)
+   Ações 2 (ficha em pastinhas), 3 (ordem), 4 (conjunto compacto), 5 (espaço vertical) e 6 (ícone do
+   WhatsApp). Nada de cor nova: pastinha = mesma setinha das pastas do filtro; títulos com a barra laranja. */
+
+/* ação 6 — ícone oficial do WhatsApp: verde no fundo claro, branco sobre o botão verde */
+.wa-ico { width: 20px; height: 20px; color: #25D366; }
+.mobile-bar .wa .wa-ico { color: #25D366; }
+.btn.primary .wa-ico, .dialog-aviso .wa-ico { color: #fff; }
+
+/* ação 2 — ficha técnica em pastinhas: uma pasta externa fechada e, dentro, uma pasta por grupo */
+details.pasta { border-bottom: 1px solid var(--color-line); }
+details.pasta > summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none;
+  padding: 10px 0; min-height: 44px; font-weight: 600; font-size: 17px; user-select: none; }
+details.pasta > summary::-webkit-details-marker { display: none; }
+details.pasta > summary::before { content: ""; width: 9px; height: 9px; border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .2s ease;
+  flex: none; margin: 0 4px 0 2px; }
+details.pasta[open] > summary::before { transform: rotate(45deg); }
+details.pasta > summary:hover { color: var(--color-accent-2-ink); }
+details.pasta > summary:focus-visible { outline: 2px solid var(--color-accent-2); outline-offset: 2px; border-radius: 6px; }
+details.pasta-ficha { border-bottom: 0; border-top: 1px solid var(--color-line); }
+details.pasta-ficha > summary { font-size: 26px; letter-spacing: -.02em; padding: 12px 0; }
+details.pasta-ficha[open] { padding-bottom: 4px; }
+.spec-groups { gap: 0; }
+details.pasta-grupo { border-bottom: 1px solid var(--color-grid); border-left: 2px solid var(--color-accent-2);
+  padding-left: 12px; }
+details.pasta-grupo > summary { font-size: 16px; min-height: 40px; padding: 7px 0; }
+details.pasta-grupo[open] > summary { padding-bottom: 2px; }
+details.pasta-grupo .spec-table { margin-top: 0; }
+details.pasta-grupo .spec-table th, details.pasta-grupo .spec-table td { padding: 7px 14px; }
+@media (prefers-reduced-motion: reduce) { details.pasta > summary::before { transition: none; } }
+
+/* ação 4 — 'Complete o conjunto' na página: linha fina, botão ao lado do código */
+#kit h3 { font-size: 22px; margin-top: 22px; font-weight: 700; padding-left: 10px;
+  border-left: 3px solid var(--color-accent-2); }
+.kit-table th, .kit-table td { padding: 7px 12px; }
+.kit-cel { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.kit-cel .mono { font-size: 15px; min-width: 0; overflow-wrap: anywhere; }
+.kit-table td .btn.kit-add { flex: none; white-space: nowrap; min-height: 32px; padding: 0 8px;
+  font-size: 14px; gap: 4px; }
+.kit-table td .btn.kit-add svg { width: 15px; height: 15px; }
+@media (max-width: 599px) {
+  .kit-table td .btn.kit-add { width: 36px; min-width: 36px; min-height: 36px; padding: 0; justify-content: center; }
+  .kit-table td .btn.kit-add svg { width: 18px; height: 18px; }
+  .kit-add-t { display: none; }
+  .kit-table tr { padding: 7px 0; }
+  /* trava, contrapeça e opcionais: o botão fica ao lado do código, quadrado com "+" */
+  .related-row { grid-template-columns: 56px minmax(0, 1fr) 36px; align-items: start; }
+  .related-row img, .related-row .related-thumb, .related-row .thumb-empty { width: 56px; height: 44px; }
+  .related-row .btn.kit-add { grid-column: 3; grid-row: 1; width: 36px; min-width: 36px; min-height: 36px;
+    padding: 0; justify-content: center; }
+  .related-row .btn.kit-add svg { width: 18px; height: 18px; }
+}
+
+/* ação 4 — a janela que sobe depois de adicionar: mesmos grupos, mais compactos, título maior */
+.dialog.kit .kit-bloco { padding: 12px 20px 6px; }
+.dialog.kit .kit-bloco-t { font-size: 15px; letter-spacing: .05em; margin: 0 0 8px; padding-left: 9px;
+  border-left: 3px solid var(--color-accent-2); }
+.kit-item { grid-template-columns: 20px 44px minmax(0, 1fr) auto; gap: 8px; padding: 5px 8px; }
+.kit-item + .kit-item, .kit-item + .kit-tam, .kit-tam + .kit-item { margin-top: 6px; }
+.kit-thumb-wrap { width: 44px; height: 34px; }
+.kit-item-t strong { font-size: 14px; }
+.kit-item-t .small { font-size: 13px; }
+.kit-conta { font-size: 12.5px; }
+.kit-qtd input { width: 66px; min-height: 32px; font-size: 14px; padding: 2px 4px; }
+.kit-tam-t { font-size: 13px; margin: 4px 0 6px; }
+.kit-tipos { gap: 8px; }
+.kit-card { padding: 8px 10px; gap: 3px; }
+.kit-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.kit-card-t { font-size: 13px; }
+.kit-card-img, .kit-card-img .kit-thumb { height: 30px; }
+.kit-card-img { display: grid; place-items: center; }
+.kit-card-img .kit-thumb { width: 52px; }
+.kit-opc { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 8px; align-items: center;
+  padding-top: 4px; }
+.kit-opc .kit-opt { grid-template-columns: 18px minmax(0, 1fr); }
+.kit-opc input[type=radio] { width: 18px; height: 18px; }
+.kit-opc .kit-qtd { margin-left: 0; }
+.kit-opc .kit-qtd input { width: 100%; max-width: 96px; min-height: 32px; }
+@media (max-width: 599px) {
+  .kit-opc .kit-qtd input { max-width: 58px; font-size: 13px; min-height: 32px; }
+  .kit-opc .kit-opt-t strong { font-size: 12.5px; }
+  .kit-opt-t .small { font-size: 11.5px; }
+  .dialog.kit .kit-bloco-t { font-size: 14px; }
+  .dialog.kit .kit-bloco { padding: 10px 16px 4px; }
+  /* no celular os dois cartões de terminal lado a lado quebram o código e o texto: um por linha */
+  .kit-tipos { grid-template-columns: 1fr; }
+  .kit-topo { grid-template-columns: 64px minmax(0, 1fr); }
+  .kit-topo-img { width: 64px; height: 48px; }
+}
+.dialog.kit .kit-bloco-t .muted { color: var(--color-ink); font-weight: 600; }
+
+/* ação 5 — espaço vertical sobrando na página de produto (margens, paddings, cabeçalhos) */
+.breadcrumb { padding-block: 12px; }
+.product-heading { padding-bottom: 14px; }
+.product-heading p { margin-top: 6px; }
+.product-layout { padding-bottom: 32px; row-gap: 20px; }
+.order-panel { padding: 22px; }
+.order-panel .field { margin-top: 16px; }
+.contact-panel { margin-top: 16px; padding-top: 12px; }
+.gallery-actions { padding: 6px 0; }
+.gallery-facts { padding: 12px 0; gap: 12px; }
+.spec-section { margin-top: 26px; }
+.spec-section h2 { font-size: 26px; }
+.spec-table { margin-top: 12px; }
+.spec-table th, .spec-table td { padding: 8px 14px; }
+.related-row { padding: 10px 0; }
+.related-row img, .related-row .related-thumb { width: 72px; height: 56px; }
+.related-row .thumb-empty { width: 72px; height: 56px; }
+.technical-doc { margin-top: 14px; padding: 14px; }
+.help-band { padding: 28px 0; }
+@media (max-width: 599px) {
+  .product-layout { padding-bottom: 24px; gap: 20px; }
+  .order-panel { padding: 18px 16px; }
+  .spec-section { margin-top: 22px; }
+  .spec-section h2 { font-size: 24px; }
+  .spec-table th, .spec-table td { padding: 7px 8px; }
+  .help-band { padding: 24px 0; }
+}
+
+/* ação 8 — página do pedido: dica do PDF e aviso do último pedido */
+.ordem-pdf { margin: -16px 0 8px; }
+.limpar-linha { display: flex; justify-content: flex-end; margin: 4px 0 24px; }
+.aviso-recuperar { margin: 0 0 16px; padding: 10px 14px; font-size: 14px; background: var(--color-accent-2-tint);
+  border-left: 3px solid var(--color-accent-2); }
+.aviso-recuperar .link { min-height: 32px; font-size: 14px; padding: 0 2px; border: 0; background: none;
+  text-decoration: underline; cursor: pointer; }
+.list-page .section-head .row { flex-wrap: nowrap; }
+.list-page .section-head .row .btn { padding-inline: 12px; font-size: 15px; white-space: nowrap; }
+@media (max-width: 599px) {
+  .list-page .section-head .row { flex-wrap: wrap; }
+  .list-page .section-head .row .btn { flex: 1 1 auto; padding-inline: 10px; font-size: 15px; }
+}
+
+/* ---------------------------------------------------------------- reunião 1617, rodada 2 — encaixe na tela
+   R2-01 tablet lado a lado · R2-02/R2-03 produto sem foto · R2-04 pares sem quebra ·
+   R2-05 celular · R2-06 home em tela baixa. Nada de cor nova; nenhum alvo de toque reduzido;
+   nenhuma fonte menor. O que não cede: a prancha técnica, a busca, o código e a leitura. */
+
+/* R2-04 — "Chave D" nunca deixa o D sozinho: rótulo + valor descem juntos (a quebra fica entre os pares) */
+.par { white-space: nowrap; }
+
+/* R2-01 — tablet 768–900 px: foto e pedido lado a lado. Galeria elástica (minmax(0,1fr)) e painel
+   de 280 px com vão de 24 px, como a Vera propôs; a grade de duas colunas que o site já tem acima
+   de 900 px volta a valer aqui. Em 767 e abaixo continua empilhado. */
+@media (min-width: 768px) and (max-width: 900px) {
+  .product-layout { grid-template-columns: minmax(0, 1fr) 280px; gap: 24px; }
+  .product-layout > .order-panel { grid-column: 2; grid-row: 1 / 3; display: block; padding: 20px; }
+  /* a ficha fica na largura toda, embaixo da foto e do painel: na coluna de 416 px ela quebrava demais
+     e sobrava um vazio ao lado do painel. Não muda a ordem de leitura (só a posição na grade). */
+  .product-details { grid-column: 1 / -1; }
+  .order-panel .field { margin-top: 16px; }
+  .order-panel .contact-panel { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--color-line); }
+}
+
+/* R2-02 — produto sem foto: o aviso vira uma faixa baixa (180 px de altura mínima) que cresce com o
+   texto, em vez de uma prancha de 4:3 vazia. Só a prancha marcada `.sem-foto`; foto real não muda. */
+.product-layout .sheet-photo.sem-foto { aspect-ratio: auto; }
+.product-layout .sheet-photo.sem-foto .sheet-semfoto { position: static; inset: auto; min-height: 180px; padding: 22px 16px; }
+
+/* R2-05 — celular: prancha proporcional limitada a 300 px de largura, centrada, espaços de 8–16 px.
+   A foto inteira continua; nada de cortar, esconder ou duplicar o botão. */
+@media (max-width: 599px) {
+  .breadcrumb { padding-block: 8px; }
+  .product-heading { padding-bottom: 8px; }
+  .product-layout { gap: 12px; padding-bottom: 16px; }
+  .product-layout .sheet-photo { max-width: 300px; margin-inline: auto; }
+  .product-layout .sheet-photo.sem-foto { max-width: none; }
+  .gallery-actions { padding: 4px 0; }
+  .gallery-facts { padding: 10px 0 12px; gap: 8px 12px; }
+  .order-panel { padding: 14px; }
+  .order-panel .field { margin-top: 12px; }
+  .contact-panel { margin-top: 12px; padding-top: 0; }
+}
+
+/* ícone do WhatsApp nos cartões "sob consulta" das páginas de série (achado M1 do Marcos):
+   pequeno, no fim da linha "sob consulta", verde como nos demais pontos do site */
+.via-face--consulta small { display: inline-flex; align-items: center; gap: 5px; }
+.via-face--consulta .wa-ico { color: #25D366; }
+.faces-serie .via-face--consulta small .wa-ico { width: 14px; height: 14px; }   /* vence `.via-face svg` e `.faces-serie--grande` */
+
+/* R2-06 — home em tela de baixa altura: só o espaço vertical do hero encolhe (24–40 px),
+   tipografia, busca e prancha intactas. */
+@media (min-width: 1024px) and (max-height: 800px) {
+  .home-hero { padding-top: 22px; padding-bottom: 30px; }   /* −42 px no topo e −10 px embaixo */
+}
+

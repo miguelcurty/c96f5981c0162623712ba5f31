@@ -13,9 +13,16 @@
   var FONE = CFG.telefone || '5548999757159';
   var MAIL = CFG.email || 'contato@connectimport.com.br';
   var CHAVE = 'connect-lista-v2';
+  // último pedido enviado (WhatsApp/e-mail): guardado no mesmo navegador, por DIAS_ULTIMO_PEDIDO dias
+  var CHAVE_PEDIDO = 'connect-ultimo-pedido-v1';
+  var DIAS_ULTIMO_PEDIDO = 7;   // ← trocar os dias aqui (reunião 1617, ação 7)
   var VIEW = document.body.getAttribute('data-view') || '';
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  // ícone oficial do WhatsApp (mesmo glifo do gerador, gerador/templates.py): a cor vem do contexto
+  var WA_SVG = '<svg class="wa-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">' +
+    '<path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>';
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -54,6 +61,52 @@
     try { localStorage.setItem(CHAVE, JSON.stringify(state)); }
     catch (e) { storageOK = false; }
     contadores();
+  }
+
+  /* ---------------------------------------------------------------- último pedido (7 dias) */
+  // Ao enviar pelo WhatsApp/e-mail: o pedido vai para uma chave própria, com a data, e a lista esvazia.
+  // Por DIAS_ULTIMO_PEDIDO dias a página da lista oferece "Recuperar". Passado o prazo, apaga sozinho.
+  function lerUltimoPedido() {
+    var o;
+    try { o = JSON.parse(localStorage.getItem(CHAVE_PEDIDO) || 'null'); } catch (e) { return null; }
+    if (!o || !o.quando) return null;
+    var dias = (Date.now() - new Date(o.quando).getTime()) / 86400000;
+    if (!isFinite(dias) || dias > DIAS_ULTIMO_PEDIDO) {
+      try { localStorage.removeItem(CHAVE_PEDIDO); } catch (e) { }
+      return null;
+    }
+    var itens = limpar(o.items);
+    return itens.length ? { quando: o.quando, items: itens, note: String(o.note || '').slice(0, 600) } : null;
+  }
+  function guardarUltimoPedido() {
+    if (!state.items.length) return;
+    try {
+      localStorage.setItem(CHAVE_PEDIDO, JSON.stringify({
+        quando: new Date().toISOString(), items: state.items, note: state.note
+      }));
+    } catch (e) { storageOK = false; }
+  }
+  function recuperarUltimoPedido() {
+    var up = lerUltimoPedido();
+    if (!up) return;
+    up.items.forEach(function (x) {
+      var igual = state.items.filter(function (y) { return y.pn === x.pn && y.kitOf === x.kitOf; })[0];
+      if (igual) igual.qty = Math.min(99999, igual.qty + x.qty);
+      else if (state.items.length < 80) state.items.push(x);
+    });
+    if (up.note && !state.note) state.note = up.note;
+    salvar(); redesenharListas();
+    toast('Último pedido recuperado.');
+  }
+  // aviso pequeno na página da lista: "Seu último pedido foi guardado. Recuperar"
+  function avisoRecuperar() {
+    var up = lerUltimoPedido();
+    $$('[data-ultimo-pedido]').forEach(function (el) {
+      if (!up) { el.hidden = true; el.innerHTML = ''; return; }
+      el.hidden = false;
+      el.innerHTML = 'Seu último pedido foi guardado.' +
+        ' <button type="button" class="link" data-recuperar>Recuperar</button>';
+    });
   }
   window.addEventListener('storage', function (e) {
     if (e.key !== CHAVE || !e.newValue) return;
@@ -129,7 +182,9 @@
     if (ultimoFoco && ultimoFoco.isConnected) ultimoFoco.focus();
   }
 
-  function linhaHtml(x, i, compacta) {
+  // `comNota` = campo de observação do item. Sai da lista e da gaveta; fica só na tela de revisar e enviar
+  // (reunião 1617, ação 7).
+  function linhaHtml(x, i, comNota) {
     var p = POR[x.pn];
     if (!p) return '';
     var img = p.i ? '<img class="related-thumb" src="' + foto(p, 1, 480) + '" width="480" height="360" alt="' +
@@ -147,8 +202,9 @@
       (ehEstampado(p.p) ? '<p class="item-notice">Terminal estampado: vendido em pacotes de 20.</p>' : '') +
       '<p class="print-url" hidden>' + esc(urlAbsoluta(p)) + '</p>' +
       (x.note ? '<p class="print-item-note" hidden>Observação: ' + esc(x.note) + '</p>' : '') +
-      '</div><div class="item-note field"><label for="nota-' + i + '">Observação do item <span class="muted">(opcional)</span></label>' +
-      '<input class="input" id="nota-' + i + '" data-nota="' + i + '" value="' + esc(x.note) + '" maxlength="240" placeholder="Ex.: conferir bitola do fio…"></div></article>';
+      '</div>' + (comNota ? '<div class="item-note field"><label for="nota-' + i + '">Observação do item (opcional)</label>' +
+      '<input class="input" id="nota-' + i + '" data-nota="' + i + '" value="' + esc(x.note) + '" maxlength="240" placeholder="Ex.: conferir bitola do fio…"></div>' : '') +
+      '</article>';
   }
 
   function vazioHtml() {
@@ -162,7 +218,8 @@
       '. Ajuste as quantidades antes de enviar.' : 'Nenhum item ainda.') + '</p>' +
       '<div data-list-items>' + (n ? state.items.map(function (x, i) { return linhaHtml(x, i); }).join('') : vazioHtml()) + '</div>' +
       (n ? '<a class="btn primary full mt" href="' + BASE + 'lista.html">Revisar lista e enviar</a>' +
-        '<button class="btn full mt-sm" type="button" data-continuar>Continuar escolhendo</button>' : '');
+        '<button class="btn full mt-sm" type="button" data-continuar>Continuar escolhendo</button>' +
+        '<button class="btn quiet full mt-sm" type="button" data-limpar-lista>Limpar lista</button>' : '');
     abrirDialogo('Sua lista de pedido', html, 'drawer');
   }
 
@@ -208,14 +265,16 @@
       return '<div class="kit-card kit-card-vazio"><p class="kit-card-t">' + titulo +
         '</p><p class="small muted">' + esc(tituloVazio || 'Sem esta opção neste tamanho — só o outro tipo.') + '</p></div>';
     }
+    // linha fina (reunião 1617, ação 4): código e conta à esquerda, quantidade à direita, foto pequena no título
     var ops = lista.map(function (it) {
       return '<div class="kit-opc"><label class="kit-opt"><input type="radio" name="' + grupo + '" value="' + esc(it.p) + '">' +
         '<span class="kit-opt-t"><strong class="mono" translate="no">' + esc(it.p) + '</strong>' +
-        '<span class="small muted">fio ' + esc(it.bt || '—') + ' AWG</span></span></label>' +
-        '<p class="kit-conta">' + contaKit(it, n) + '</p>' + kitQtdHtml(it, n) + '</div>';
+        '<span class="small muted">fio ' + esc(it.bt || '—') + ' AWG · ' + contaKit(it, n) + '</span></span></label>' +
+        kitQtdHtml(it, n) + '</div>';
     }).join('');
-    return '<div class="kit-card"><p class="kit-card-t">' + titulo + ' <span class="muted">· ' + dif + '</span></p>' +
-      '<div class="kit-card-img">' + kitImg(lista[0].p) + '</div>' + ops + '</div>';
+    return '<div class="kit-card"><div class="kit-card-head"><p class="kit-card-t">' + titulo +
+      ' <span class="muted">· ' + dif + '</span></p><span class="kit-card-img">' + kitImg(lista[0].p) + '</span></div>' +
+      ops + '</div>';
   }
   function kitTerminais(porTamanho, vias, n, prefixo) {
     var tams = Object.keys(porTamanho).sort(function (a, b) { return (Number(a) || 99) - (Number(b) || 99); });
@@ -337,42 +396,142 @@
 
   /* ---------------------------------------------------------------- mensagem */
   function linkLista() {
-    var carga = encodeURIComponent(JSON.stringify({ items: state.items, note: state.note }));
+    // v2 (reunião 1617): carga compacta, ~5x menor que o JSON da v1 (40 itens: ~4.000 → <1.000 caracteres).
+    // item = código*qtd[*índice do item-pai do kit[*observação]], itens separados por vírgula; ;observação geral no fim.
+    var cod = function (t) { return encodeURIComponent(t).replace(/\*/g, '%2A'); };
+    var idx = {}; state.items.forEach(function (x, i) { idx[x.pn] = i; });
+    var carga = state.items.map(function (x) {
+      var f = [cod(x.pn), x.qty];
+      var k = x.kitOf && idx[x.kitOf] != null ? String(idx[x.kitOf]) : '';
+      if (k || x.note) f.push(k);
+      if (x.note) f.push(cod(x.note));
+      return f.join('*');
+    }).join(',') + (state.note ? ';' + cod(state.note) : '');
     var base = SITE + '/lista.html';
     if (!/^https?:/.test(location.protocol)) base = new URL('lista.html', location.href).href.split('#')[0].split('?')[0];
-    return base + '#v1=' + carga;
+    return base + '#v2=' + carga;
   }
   function mensagem() {
-    var L = ['Olá, Connect Import. Gostaria de solicitar um orçamento.', ''];
-    state.items.forEach(function (x, i) {
-      var p = POR[x.pn]; if (!p) return;
-      L.push((i + 1) + '. ' + p.p + ' — ' + p.d);
-      L.push('Quantidade: ' + x.qty);
-      L.push(urlAbsoluta(p));
-      if (x.kitOf) L.push('Relacionado a: ' + x.kitOf);
-      if (x.note) L.push('Observação: ' + x.note);
-      L.push('');
-    });
-    L.push('Ver lista com fotos:');
-    L.push(linkLista());
-    if (state.name) L.push('', 'Nome: ' + state.name);
-    if (state.company) L.push('Empresa: ' + state.company);
-    if (state.city) L.push('Cidade: ' + state.city);
-    if (state.note) L.push('', 'Observação geral: ' + state.note);
+    // mensagem curta (reunião 1617, ação 9): saudação com o total + link do pedido. Observações (geral e
+    // dos itens) não vão no texto: já vão na carga #v2= do link. Nome/empresa/cidade em uma linha.
+    var n = state.items.length;
+    var L = ['Olá, Connect Import. Gostaria de solicitar um orçamento destes ' + n +
+      (n === 1 ? ' item:' : ' itens:'), linkLista()];
+    var quem = [state.name && 'Nome: ' + state.name, state.company && 'Empresa: ' + state.company,
+      state.city && 'Cidade: ' + state.city].filter(Boolean);
+    if (quem.length) L.push('', quem.join(' · '));
     return L.join('\n');
   }
   function canais() {
     var texto = mensagem();
     if (!state.items.length) return '<p class="small muted mt-sm">Adicione pelo menos um item para enviar.</p>';
     return '<a class="btn primary full" href="https://wa.me/' + FONE + '?text=' + encodeURIComponent(texto) +
-      '" target="_blank" rel="noopener">Pedir pelo WhatsApp</a>' +
+      '" target="_blank" rel="noopener">' + WA_SVG + 'Pedir pelo WhatsApp</a>' +
       '<a class="btn full mt-sm" href="mailto:' + MAIL + '?subject=' + encodeURIComponent('Solicitação de orçamento — DEUTSCH') +
       '&body=' + encodeURIComponent(texto) + '">Pedir por e-mail</a>' +
       '<a class="link mt-sm" href="' + TEL + '">Ligar: ' + (CFG.telefone ? '(48) 99975-7159' : '') + '</a>';
   }
 
+  /* ---------------------------------------------------------------- planilha do Tiny (só produtos) */
+  // Modelo de importação de PEDIDOS do Tiny: 46 colunas, uma linha por item. O botão segue `hidden` —
+  // o Miguel ainda vai importar um pedido de teste no Tiny (segunda) e só então ligamos.
+  // Regras do modelo: sem dados do cliente e sem preço; cabeçalho = o do arquivo de teste do Carlos,
+  // na mesma ordem e grafia; formato do arquivo de teste = separador vírgula, CRLF, UTF-8 sem BOM,
+  // aspas só quando o campo tem vírgula, aspas ou quebra de linha; nome `pedido-tiny-<N>.csv`.
+  // O mapa de colunas fica isolado aqui: é o único lugar a mexer se o modelo mudar.
+  function vazioTiny() { return ''; }
+  function doisDigitos(n) { return (n < 10 ? '0' : '') + n; }
+  function dataDoPedido() {
+    var d = new Date();
+    return doisDigitos(d.getDate()) + '/' + doisDigitos(d.getMonth() + 1) + '/' + d.getFullYear();
+  }
+  // Número do pedido: 6 dígitos, o MESMO em todas as linhas — é o que o Tiny usa para agrupar os itens
+  // num pedido só. Derivado do próprio pedido: FNV-1a de "data + códigos e quantidades", levado para a
+  // faixa 900000–999999 (reservada ao pedido que vem do site; pedido digitado no Tiny fica abaixo).
+  // Mesma lista no mesmo dia = mesmo número; lista diferente = número diferente.
+  function numeroDoPedido() {
+    var base = dataDoPedido() + '|' + state.items.map(function (x) { return x.pn + 'x' + x.qty; }).join(';');
+    var h = 2166136261;
+    for (var i = 0; i < base.length; i++) { h ^= base.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return String(900000 + (h % 100000));
+  }
+  var COLUNAS_TINY = [
+    { titulo: 'ID', valor: vazioTiny },
+    { titulo: 'Número do pedido', valor: function (p, x, o) { return o.numero; } },
+    { titulo: 'Data', valor: function (p, x, o) { return o.data; } },
+    { titulo: 'Data prevista', valor: vazioTiny },
+    { titulo: 'ID contato', valor: vazioTiny },
+    { titulo: 'Nome do contato*', valor: function (p, x, o) { return 'Cliente do site - pedido ' + o.numero; } },
+    { titulo: 'Tipo de Pessoa', valor: vazioTiny },
+    { titulo: 'CPF/CNPJ', valor: vazioTiny },
+    { titulo: 'RG/IE', valor: vazioTiny },
+    { titulo: 'CEP', valor: vazioTiny },
+    { titulo: 'Município', valor: vazioTiny },
+    { titulo: 'UF', valor: vazioTiny },
+    { titulo: 'Endereço', valor: vazioTiny },
+    { titulo: 'Endereço Nro', valor: vazioTiny },
+    { titulo: 'Complemento', valor: vazioTiny },
+    { titulo: 'Bairro', valor: vazioTiny },
+    { titulo: 'Fone', valor: vazioTiny },
+    { titulo: 'Celular', valor: vazioTiny },
+    { titulo: 'e-mail', valor: vazioTiny },
+    { titulo: 'Desconto pedido (% ou valor)', valor: vazioTiny },
+    { titulo: 'Frete', valor: vazioTiny },
+    { titulo: 'Observações', valor: vazioTiny },
+    { titulo: 'Situação', valor: function () { return 'Em aberto'; } },
+    { titulo: 'ID produto', valor: vazioTiny },
+    { titulo: 'Descrição', valor: function (p) { return 'DEUTSCH ' + p.p + ' - ' + p.d; } },
+    { titulo: 'Quantidade', valor: function (p, x) { return x.qty; } },
+    { titulo: 'Valor unitário', valor: vazioTiny },
+    { titulo: 'Desconto item %', valor: vazioTiny },
+    { titulo: 'Código de rastreamento', valor: vazioTiny },
+    { titulo: 'Número da ordem de compra', valor: vazioTiny },
+    { titulo: 'Vendedor', valor: vazioTiny },
+    { titulo: 'Despesas', valor: vazioTiny },
+    { titulo: 'Desconto do pedido rateado', valor: vazioTiny },
+    { titulo: 'Frete pedido rateado', valor: vazioTiny },
+    { titulo: 'Despesas pedido rateado', valor: vazioTiny },
+    { titulo: 'Destinatário', valor: vazioTiny },
+    { titulo: 'CPF/CNPJ entrega', valor: vazioTiny },
+    { titulo: 'CEP entrega', valor: vazioTiny },
+    { titulo: 'Município entrega', valor: vazioTiny },
+    { titulo: 'UF entrega', valor: vazioTiny },
+    { titulo: 'Endereço entrega', valor: vazioTiny },
+    { titulo: 'Endereço Nro entrega', valor: vazioTiny },
+    { titulo: 'Complemento entrega', valor: vazioTiny },
+    { titulo: 'Bairro entrega', valor: vazioTiny },
+    { titulo: 'Fone entrega', valor: vazioTiny },
+    { titulo: 'Código (SKU)', valor: function (p) { return p.p; } }
+  ];
+  function planilhaTiny() {
+    var o = { numero: numeroDoPedido(), data: dataDoPedido() };
+    var campo = function (v) {
+      v = String(v == null ? '' : v);
+      return /[,"\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    };
+    var linhas = [COLUNAS_TINY.map(function (c) { return campo(c.titulo); }).join(',')];
+    state.items.forEach(function (x) {
+      var p = POR[x.pn]; if (!p) return;
+      linhas.push(COLUNAS_TINY.map(function (c) { return campo(c.valor(p, x, o)); }).join(','));
+    });
+    return linhas.join('\r\n') + '\r\n';
+  }
+  function baixarPlanilhaTiny() {
+    if (!state.items.length) { toast('A lista está vazia.'); return; }
+    try {
+      var texto = planilhaTiny();
+      var blob = new Blob([texto], { type: 'text/csv;charset=utf-8' });   // UTF-8 sem BOM, como o arquivo de teste
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'pedido-tiny-' + numeroDoPedido() + '.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+    } catch (err) { toast('Não foi possível gerar a planilha neste navegador.'); }
+  }
+
   function redesenharListas() {
-    var html = state.items.length ? state.items.map(function (x, i) { return linhaHtml(x, i); }).join('') : vazioHtml();
+    var comNota = VIEW === 'lista';   // observação do item só na tela de revisar e enviar
+    var html = state.items.length ? state.items.map(function (x, i) { return linhaHtml(x, i, comNota); }).join('') : vazioHtml();
     $$('[data-list-items]').forEach(function (el) { el.innerHTML = html; });
     $$('[data-totals]').forEach(function (el) {
       el.textContent = state.items.length + ' ' + (state.items.length === 1 ? 'código' : 'códigos') +
@@ -384,6 +543,9 @@
       el.textContent = [state.name && 'Nome: ' + state.name, state.company && 'Empresa: ' + state.company,
         state.city && 'Cidade: ' + state.city, state.note && 'Observação: ' + state.note].filter(Boolean).join(' · ');
     });
+    avisoRecuperar();
+    // "Limpar lista" só faz sentido com item na lista
+    $$('[data-limpar-lista]').forEach(function (b) { b.hidden = !state.items.length; });
   }
 
   /* ---------------------------------------------------------------- busca */
@@ -480,7 +642,7 @@
         if (!r.items.length && !vs.length) {
           h += '<h3 class="mt-sm">Não encontrei esse código.</h3><p class="small muted">Confira os caracteres ou procure pelo número de vias.</p>' +
             '<a class="btn full mt-sm" href="https://wa.me/' + FONE + '?text=' + encodeURIComponent('Olá, Connect Import. Não sei o código do conector. Posso enviar a foto da peça?') +
-            '" target="_blank" rel="noopener">Enviar uma foto pelo WhatsApp</a>';
+            '" target="_blank" rel="noopener">' + WA_SVG + 'Enviar uma foto pelo WhatsApp</a>';
         } else {
           h += '<a class="link" href="' + BASE + 'busca.html?q=' + encodeURIComponent(q) + '">Ver resultados ' +
             ((r.items.length + vs.length) > 5 ? '(' + (r.items.length + vs.length) + ')' : '') + '</a>';
@@ -674,7 +836,7 @@
       '<p>Versão especial do catálogo TE, <strong>sob consulta</strong>. Não é o modelo padrão desta loja.</p>' +
       (v.bp ? '<p class="small muted">Veja também <a href="' + BASE + 'produto/' + v.b + '.html"><span class="mono" translate="no">' +
         esc(v.bp) + '</span></a>, o produto base desta família.</p>' : '') +
-      '<div class="card-actions"><a class="btn" href="' + wa + '" target="_blank" rel="noopener">Consultar pelo WhatsApp</a></div>' +
+      '<div class="card-actions"><a class="btn" href="' + wa + '" target="_blank" rel="noopener">' + WA_SVG + 'Consultar pelo WhatsApp</a></div>' +
       '</article>';
   }
   // desenha em UM bloco só (o da seção visível): grade de produtos ou lista simples
@@ -879,9 +1041,10 @@
 
   /* ---------------------------------------------------------------- lista / impressão */
   function lerHash() {
-    if (location.hash.slice(0, 4) !== '#v1=' || location.hash.length > 20000) return false;
+    var tipo = location.hash.slice(0, 4);
+    if ((tipo !== '#v1=' && tipo !== '#v2=') || location.hash.length > 20000) return false;
     try {
-      var o = JSON.parse(decodeURIComponent(location.hash.slice(4)));
+      var o = tipo === '#v1=' ? JSON.parse(decodeURIComponent(location.hash.slice(4))) : lerV2(location.hash.slice(4));
       var itens = limpar(o && o.items);
       if (!itens.length) return false;
       state.items = itens;
@@ -891,13 +1054,23 @@
     } catch (e) { return false; }
   }
 
+  function lerV2(h) {
+    var partes = h.split(';'), dec = function (t) { return decodeURIComponent(t || ''); };
+    var crus = partes[0] ? partes[0].split(',').map(function (it) { return it.split('*'); }) : [];
+    var items = crus.map(function (f) {
+      var pai = f[2] !== undefined && f[2] !== '' && crus[+f[2]] ? dec(crus[+f[2]][0]) : '';
+      return { pn: dec(f[0]), qty: Number(f[1]), kitOf: pai, note: dec(f[3]) };
+    });
+    return { items: items, note: dec(partes.slice(1).join(';')) };
+  }
+
   function paginaLista(impressao) {
     lerHash();
     var hoje = new Date();
     $$('[data-date]').forEach(function (el) {
       el.textContent = hoje.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
     });
-    if (location.hash.slice(0, 4) === '#v1=') $$('a[href*="lista-impressao"]').forEach(function (lk) { lk.href = lk.getAttribute('href').split('#')[0] + location.hash; });
+    if (/^#v[12]=/.test(location.hash)) $$('a[href*="lista-impressao"]').forEach(function (lk) { lk.href = lk.getAttribute('href').split('#')[0] + location.hash; });
     $$('[data-customer]').forEach(function (el) {
       el.value = state[el.getAttribute('data-customer')] || '';
       el.addEventListener('input', function () {
@@ -920,6 +1093,16 @@
           .catch(function () { (()=>{var d=document.querySelector('.summary details');if(d)d.open=true;})(); toast('Selecione a mensagem e copie.'); });
       }
       if (e.target.closest('[data-print]')) window.print();
+      // enviar o pedido (WhatsApp ou e-mail): guarda o pedido na chave própria, com a data, e esvazia a lista
+      var canal = e.target.closest('[data-channels] a[href]');
+      if (canal && state.items.length) {
+        guardarUltimoPedido();
+        setTimeout(function () {
+          state.items = []; state.note = ''; salvar(); redesenharListas();
+          // sem o #v1= na barra de endereços: recarregar a página não traz de volta a lista enviada
+          try { history.replaceState(null, '', location.pathname + location.search); } catch (err) { }
+        }, 60);
+      }
     });
     if (impressao && !state.items.length) {
       var box = $('[data-list-items]');
@@ -996,6 +1179,26 @@
     if (t.closest('[data-fechar]')) { fechar(); return; }
     if (t.closest('[data-continuar]')) { fechar(); return; }
     if (t.closest('[data-pular]')) { fechar(); return; }
+    // limpar a lista inteira, com confirmação (reunião 1617, ação 7) — vale na lista e na gaveta
+    if (t.closest('[data-limpar-lista]')) {
+      if (!state.items.length) { toast('A lista já está vazia.'); return; }
+      if (!window.confirm('Tem certeza? Isso tira todos os itens da lista.')) return;
+      state.items = []; state.note = '';
+      salvar(); redesenharListas();
+      try { if (/^#v[12]=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); } catch (err) { }
+      if (dialogo && dialogo.open) { mostrarGaveta(); }
+      toast('Lista limpa.');
+      return;
+    }
+    if (t.closest('[data-recuperar]')) { recuperarUltimoPedido(); return; }
+    // "Salvar em PDF": é o diálogo de impressão do navegador (escolher "Salvar como PDF"), sem biblioteca
+    if (t.closest('[data-pdf]')) {
+      var dica = document.querySelector('[data-dica-pdf]');
+      if (dica) dica.hidden = false;
+      window.print();
+      return;
+    }
+    if (t.closest('[data-planilha]')) { baixarPlanilhaTiny(); return; }
     var passo = t.closest('[data-passo]');
     if (passo) {
       var i = Number(passo.getAttribute('data-linha'));
