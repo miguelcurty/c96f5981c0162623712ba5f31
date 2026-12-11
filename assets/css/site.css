@@ -777,3 +777,182 @@ details.pasta-grupo .spec-table th, details.pasta-grupo .spec-table td { padding
   .home-hero { padding-top: 22px; padding-bottom: 30px; }   /* −42 px no topo e −10 px embaixo */
 }
 
+
+/* ---------------------------------------------------------------- celular 1617 — bloco de pedido na 1ª tela
+   Decisão do Miguel no Olympus (celular-botao-adicionar-1617): "sim, subir o botão no celular".
+   Só o celular muda (< 768 px). A ordem no HTML continua a de sempre: por isso, de 768 px para cima
+   NADA é tocado — a coluna da galeria é um bloco só, e o painel segue ao lado dela como antes
+   (nenhum pixel de diferença em 768/820/1024/1440, conferido por print e por medida).
+   No celular a coluna da galeria é "desmontada" (display: contents) e o pedido entra entre a prancha
+   e as miniaturas/fatos por `order`. Escolha declarada no relatório: HTML reordenado + grid-areas
+   (o caminho preferido do briefing) quebrava a geometria do tablet nos produtos sem foto — a linha
+   do painel, mais alta que a coluna da foto, empurrava as miniaturas 29 px e a ficha 24 px para baixo.
+   O custo da escolha é de leitura assistiva no celular: Tab e leitor de tela passam pelas miniaturas
+   e pelo "Ampliar foto" antes da quantidade (os 2–4 botões de vista), porque o DOM não mudou. */
+
+@media (max-width: 767.98px) {
+  .product-layout { display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
+  .product-col { display: contents; }
+  .product-layout #gallery { order: 1; }
+  .product-layout > .order-panel { order: 2; }
+  .product-col > .gallery-actions,
+  .product-col > .gallery-facts,
+  .product-layout > .product-details { order: 4; }
+  .product-col > .small.muted { order: 3; }   /* aviso da foto (catálogo anterior/ilustrativa) fica junto da prancha */
+
+  /* dentro do painel: quantidade + botão no topo; título, aviso e contatos abaixo.
+     Só texto não focável muda de lugar — Tab continua no campo, depois no botão, depois nos links. */
+  .product-layout .order-panel { display: flex; flex-direction: column; gap: 0; }
+  .order-panel > h2 { order: 1; }
+  .order-panel > .field { order: 2; }
+  .order-panel > [data-product-add] { order: 3; }
+  .order-panel > .mt-sm { order: 4; }
+  .order-panel > .item-notice { order: 5; }
+  .order-panel > small { order: 6; }
+  .order-panel > .contact-panel { order: 7; }
+}
+
+/* ================= celular (até 599 px): lupa no cabeçalho, ícones no lugar de botões com texto (pedido 11/12) =================
+   Só vale no celular; computador e tablet ficam como estavam. */
+.order-panel .add-main .ic-m { display: none; }
+@media (max-width: 599px) {
+  /* 1) o menu (3 barras) fica sozinho no canto; a busca mora na barra inferior, que acompanha a rolagem.
+        A faixa de busca só aparece na própria página de busca. */
+  .site-header .menu-toggle { margin-left: auto; flex: none; }
+  .site-header .search-strip { display: none; }
+  body[data-view="busca"] .site-header .search-strip { display: block; border-top: 1px solid var(--color-line); }
+  .product-heading .copy-code .copy-t, .order-panel .add-main .add-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* 2) copiar código: só o ícone, na mesma linha do part number e na mesma coluna vertical do botão de adicionar
+        (mesmo tamanho 48 px e mesma borda direita do painel: 14 px para dentro da margem da página) */
+  .product-heading { display: grid; grid-template-columns: minmax(0, 1fr) 48px; align-items: center; gap: 0 12px; padding-right: 14px; padding-bottom: 12px; }
+  .product-heading > div { display: contents; }
+  .product-heading h1 { grid-column: 1; grid-row: 1; overflow-wrap: anywhere; margin: 0; }
+  .product-heading .copy-code { grid-column: 2; grid-row: 1; width: 48px; height: 48px; min-height: 0; margin: 0; padding: 0; justify-content: center; position: relative; }
+  .product-heading p { grid-column: 1 / -1; grid-row: 2; margin-top: 0; line-height: 1.4; }
+  /* 3) adicionar à lista: só o ícone, no canto direito, na linha da quantidade */
+  .product-layout .order-panel { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: end; }
+  .order-panel > h2, .order-panel > .mt-sm, .order-panel > .item-notice, .order-panel > small, .order-panel > .contact-panel { grid-column: 1 / -1; }
+  .order-panel > .contact-panel { grid-area: auto / 1 / auto / -1; margin-top: 12px; padding-top: 0; border: 0; }
+  .order-panel > .field { grid-column: 1; }
+  .order-panel > .add-main { grid-column: 2; width: 48px; height: 48px; min-height: 0; padding: 0; margin: 0; justify-content: center; position: relative; }
+  .order-panel .add-main .ic-d { display: none; }
+  .order-panel .add-main .ic-m { display: block; width: 26px; height: 26px; }
+}
+
+/* ================= celular (até 599 px): gaveta lateral do menu e busca dentro da barra inferior (pedido 11/12) =================
+   Fora do celular nada disso existe: os elementos ficam escondidos e o menu/busca do computador e do tablet seguem como eram. */
+.gaveta, .gaveta-fundo, .bb-busca, .bb-sug { display: none; }
+@media (max-width: 599px) {
+  /* ---- gaveta lateral: abre pela direita e deixa uma fresta desfocada da página, que também fecha o menu ---- */
+  #menu-mobile { display: none !important; }
+  .gaveta-fundo { display: block; position: fixed; inset: 0; z-index: 200;
+    background: rgba(14, 22, 32, .38); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    opacity: 0; visibility: hidden; transition: opacity .26s ease, visibility 0s linear .26s; }
+  .gaveta-fundo.on { opacity: 1; visibility: visible; transition: opacity .26s ease, visibility 0s; }
+  .gaveta { display: flex; flex-direction: column; position: fixed; top: 0; right: 0; bottom: 0; z-index: 201;
+    width: min(84vw, 340px); background: #fff; box-shadow: -10px 0 34px rgba(14, 22, 32, .22);
+    transform: translateX(100%); visibility: hidden; overscroll-behavior: contain;
+    transition: transform .3s cubic-bezier(.22, .8, .3, 1), visibility 0s linear .3s; }
+  .gaveta.on { transform: none; visibility: visible; transition: transform .3s cubic-bezier(.22, .8, .3, 1), visibility 0s; }
+  html.gaveta-aberta { overflow: hidden; }
+  .gaveta:focus { outline: none; }
+  .gaveta-topo { flex: none; display: flex; align-items: center; justify-content: space-between; height: 80px; padding: 0 8px 0 20px; border-bottom: 1px solid var(--color-line); }
+  .gaveta-topo strong { font-size: 18px; letter-spacing: .01em; }
+  .gaveta-x { width: 48px; height: 48px; border: 0; background: transparent; display: inline-flex; align-items: center; justify-content: center; color: var(--color-ink); }
+  .gaveta-x svg { width: 24px; height: 24px; }
+  .gaveta-nav { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .gaveta-nav > a, .gaveta-pasta-btn { display: flex; align-items: center; min-height: 56px; padding: 0 20px; font-size: 18px; font-weight: 600;
+    color: var(--color-ink); text-decoration: none; border-bottom: 1px solid var(--color-line); }
+  .gaveta-n { font-size: 13px; font-weight: 600; color: var(--color-muted); background: var(--color-surface); border-radius: 999px; padding: 2px 9px; }
+  .gaveta-chev { width: 20px; height: 20px; flex: none; transition: transform .2s ease; }
+
+  /* ---- busca dentro da barra inferior: a barra vira campo, a lupa vai para a direita e a seta à esquerda sai da busca ---- */
+  .mobile-bar > a, .mobile-bar > button { transition: opacity .15s ease; }
+  .mobile-bar.bb-aberta { bottom: var(--bb-kb, 0px); background: var(--color-surface); }
+  .mobile-bar.bb-aberta > a, .mobile-bar.bb-aberta > button { opacity: 0; visibility: hidden; transition: opacity .12s ease, visibility 0s linear .12s; }
+  .bb-busca { display: flex; align-items: center; gap: 8px; position: absolute; inset: 0; z-index: 1;
+    padding: 7px 12px calc(7px + env(safe-area-inset-bottom)); background: var(--color-surface);
+    opacity: 0; visibility: hidden; clip-path: inset(0 0 0 100%);
+    transition: clip-path .28s cubic-bezier(.22, .8, .3, 1), opacity .18s ease, visibility 0s linear .28s; }
+  .mobile-bar.bb-aberta .bb-busca { opacity: 1; visibility: visible; clip-path: inset(0); transition: clip-path .28s cubic-bezier(.22, .8, .3, 1), opacity .12s ease, visibility 0s; }
+  .mobile-bar .bb-busca button { flex-direction: row; gap: 0; min-height: 0; flex: none; width: 44px; height: 44px; border-radius: 10px; justify-content: center; }
+  .mobile-bar .bb-busca .bb-voltar { color: var(--color-ink); background: transparent; }
+  .mobile-bar .bb-busca .bb-ok { color: #fff; background: var(--color-accent); }
+  .mobile-bar .bb-busca svg { width: 24px; height: 24px; }
+  .bb-busca input { flex: 1; min-width: 0; height: 44px; margin: 0; padding: 0 14px; border: 1.5px solid var(--color-control); border-radius: 10px;
+    background: #fff; color: var(--color-ink); font: inherit; font-size: 16px; -webkit-appearance: none; appearance: none; }
+  .bb-busca input:focus { outline: 3px solid color-mix(in srgb, var(--color-accent) 45%, transparent); outline-offset: 0; border-color: var(--color-accent); }
+  .bb-sug { position: fixed; top: auto; left: 8px; right: 8px; z-index: calc(var(--z-mobile) - 1);
+    bottom: calc(var(--mobile-bar) + env(safe-area-inset-bottom) + var(--bb-kb, 0px) + 8px);
+    max-height: min(62vh, calc(var(--bb-vh, 100vh) - var(--mobile-bar) - 96px)); overflow-y: auto; overscroll-behavior: contain;
+    padding: 8px 14px 10px; background: #fff; border: 1px solid var(--color-line); border-radius: 12px; box-shadow: 0 -8px 28px rgba(14, 22, 32, .16); }
+  .bb-sug:not([hidden]) { display: block; }
+  .bb-sug .suggestion { margin: 0; }
+}
+@media (max-width: 599px) and (prefers-reduced-motion: reduce) {
+  .gaveta, .gaveta-fundo, .bb-busca, .mobile-bar > a, .mobile-bar > button, .gaveta-chev { transition: none !important; }
+}
+@media print { .gaveta, .gaveta-fundo, .bb-sug, .bb-busca { display: none !important; } }
+
+/* ---- celular: lista de séries e animações do menu e da busca (fluidez) ---- */
+@media (max-width: 599px) {
+  /* pasta Séries: botão + lista que desliza para baixo (altura animada) */
+  .gaveta-pasta-btn { width: 100%; background: #fff; border-top: 0; border-left: 0; border-right: 0; font-family: inherit; text-align: left; cursor: pointer; gap: 10px; }
+  .gaveta-pasta-btn > span:first-child { flex: 1; }
+  .gaveta-pasta.aberta .gaveta-chev { transform: rotate(90deg); }
+  .gaveta-lista-wrap { display: grid; grid-template-rows: 0fr; visibility: hidden; background: var(--color-surface);
+    transition: grid-template-rows .32s cubic-bezier(.22, .8, .3, 1), visibility 0s linear .32s; }
+  .gaveta-pasta.aberta .gaveta-lista-wrap { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .32s cubic-bezier(.22, .8, .3, 1), visibility 0s; }
+  .gaveta-lista { list-style: none; margin: 0; padding: 0; min-height: 0; overflow: hidden; }
+  .gaveta-lista li { border-bottom: 1px solid var(--color-line); }
+  .gaveta-lista li:last-child { border-bottom: 0; }
+  .gaveta-pasta.aberta .gaveta-lista { border-bottom: 1px solid var(--color-line); }
+  .gaveta-lista a { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 20px 0 32px; color: var(--color-ink); text-decoration: none;
+    opacity: 0; transform: translateY(-8px); transition: opacity .18s ease, transform .22s ease, background-color .15s ease; }
+  .gaveta-lista a strong { flex: 1; font-size: 17px; font-weight: 600; }
+  .gaveta-lista a span { font-size: 14px; color: var(--color-muted); }
+  .gaveta-seta { width: 16px; height: 16px; flex: none; color: var(--color-muted); }
+  .gaveta-pasta.aberta .gaveta-lista a { opacity: 1; transform: none; }
+  .gaveta-pasta.aberta .gaveta-lista li:nth-child(1) a { transition-delay: 70ms; }
+  .gaveta-pasta.aberta .gaveta-lista li:nth-child(2) a { transition-delay: 100ms; }
+  .gaveta-pasta.aberta .gaveta-lista li:nth-child(3) a { transition-delay: 130ms; }
+  .gaveta-pasta.aberta .gaveta-lista li:nth-child(4) a { transition-delay: 160ms; }
+  .gaveta-pasta.aberta .gaveta-lista li:nth-child(5) a { transition-delay: 190ms; }
+  .gaveta-pasta.aberta .gaveta-lista li:nth-child(6) a { transition-delay: 220ms; }
+  .gaveta-pasta.aberta .gaveta-lista li:nth-child(7) a { transition-delay: 250ms; }
+  .gaveta-pasta.aberta .gaveta-lista li:nth-child(8) a { transition-delay: 280ms; }
+  .gaveta-pasta.aberta .gaveta-lista li:nth-child(9) a { transition-delay: 310ms; }
+  .gaveta-lista a:active { background: #e6edf3; }
+  .gaveta-nav > a, .gaveta-pasta-btn { transition: background-color .15s ease; }
+  .gaveta-nav > a:active, .gaveta-pasta-btn:active { background: var(--color-surface); }
+
+  /* entrada do menu: itens deslizam um depois do outro; o X gira ao aparecer */
+  .gaveta { will-change: transform; }
+  .gaveta-nav > * { opacity: 0; transform: translateX(18px); transition: opacity .18s ease, transform .22s ease; }
+  .gaveta.on .gaveta-nav > * { opacity: 1; transform: none; transition: opacity .3s ease, transform .38s cubic-bezier(.22, .8, .3, 1); }
+  .gaveta.on .gaveta-nav > :nth-child(1) { transition-delay: 110ms; }
+  .gaveta.on .gaveta-nav > :nth-child(2) { transition-delay: 160ms; }
+  .gaveta.on .gaveta-nav > :nth-child(3) { transition-delay: 210ms; }
+  .gaveta.on .gaveta-nav > :nth-child(4) { transition-delay: 260ms; }
+  .gaveta-x svg { transform: rotate(-90deg) scale(.6); opacity: 0; transition: transform .2s ease, opacity .15s ease; }
+  .gaveta.on .gaveta-x svg { transform: none; opacity: 1; transition: transform .38s cubic-bezier(.34, 1.56, .64, 1) .1s, opacity .2s ease .1s; }
+  .gaveta-topo strong { opacity: 0; transition: opacity .15s ease; }
+  .gaveta.on .gaveta-topo strong { opacity: 1; transition: opacity .3s ease .08s; }
+
+  /* toque com resposta na barra inferior */
+  .mobile-bar > a, .mobile-bar > button { transition: opacity .15s ease, transform .12s ease; }
+  .mobile-bar > a:active, .mobile-bar > button:active { transform: scale(.92); }
+
+  /* busca: a seta e a lupa entram com um pequeno salto, depois do campo abrir; as sugestões sobem suavemente */
+  .mobile-bar .bb-busca .bb-voltar, .mobile-bar .bb-busca .bb-ok { opacity: 0; transform: scale(.6); transition: opacity .12s ease, transform .12s ease; }
+  .mobile-bar.bb-aberta .bb-busca .bb-voltar { opacity: 1; transform: none; transition: opacity .2s ease .1s, transform .38s cubic-bezier(.34, 1.56, .64, 1) .1s; }
+  .mobile-bar.bb-aberta .bb-busca .bb-ok { opacity: 1; transform: none; transition: opacity .2s ease .16s, transform .38s cubic-bezier(.34, 1.56, .64, 1) .16s; }
+  .mobile-bar .bb-busca .bb-voltar:active, .mobile-bar .bb-busca .bb-ok:active { transform: scale(.9); transition-delay: 0s; }
+  .bb-sug:not([hidden]) { animation: bb-sobe .24s cubic-bezier(.22, .8, .3, 1) both; }
+}
+@keyframes bb-sobe { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (max-width: 599px) and (prefers-reduced-motion: reduce) {
+  .gaveta, .gaveta-fundo, .bb-busca, .gaveta-lista-wrap, .gaveta-lista a, .gaveta-nav > *, .gaveta-x svg, .gaveta-topo strong,
+  .mobile-bar > a, .mobile-bar > button, .mobile-bar .bb-busca .bb-voltar, .mobile-bar .bb-busca .bb-ok, .gaveta-chev { transition: none !important; animation: none !important; }
+  .bb-sug:not([hidden]) { animation: none !important; }
+}

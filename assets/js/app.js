@@ -599,27 +599,8 @@
     return a && a.codigo ? 'Código antigo: “' + a.codigo + '” é o código atual na TE.' : '';
   }
 
-  function prepararBusca() {
-    var alvo = $('#sugestoes');
-    var campo = $('#busca');
-    if (!alvo || !campo || !window.ConnectSearch || !window.BUSCA) return;
-    var idx = indiceBusca();
-    var tmr;
-    // teclado: seta para baixo/cima percorre as sugestões; Esc fecha e volta ao campo
-    campo.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowDown' && !alvo.hidden) { var a = $('a', alvo); if (a) { e.preventDefault(); a.focus(); } }
-    });
-    alvo.addEventListener('keydown', function (e) {
-      var links = $$('a', alvo), i = links.indexOf(document.activeElement);
-      if (e.key === 'ArrowDown') { e.preventDefault(); (links[i + 1] || links[0]).focus(); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); if (i <= 0) campo.focus(); else links[i - 1].focus(); }
-      else if (e.key === 'Escape') { alvo.hidden = true; campo.focus(); }
-    });
-    campo.addEventListener('input', function () {
-      clearTimeout(tmr);
-      var q = campo.value.trim();
-      if (q.length < 2) { alvo.hidden = true; campo.setAttribute('aria-expanded', 'false'); return; }
-      tmr = setTimeout(function () {
+  // HTML das sugestões de busca (usado pelo campo do topo e pelo campo da barra inferior do celular)
+  function montarSugestoes(q, idx) {
         var al = aliasDe(q);
         var r = ConnectSearch.search(idx, al ? al.codigo : q);
         var vs = (!al && ConnectSearch.variantes) ? ConnectSearch.variantes(VARS, q, 3) : [];
@@ -647,6 +628,33 @@
           h += '<a class="link" href="' + BASE + 'busca.html?q=' + encodeURIComponent(q) + '">Ver resultados ' +
             ((r.items.length + vs.length) > 5 ? '(' + (r.items.length + vs.length) + ')' : '') + '</a>';
         }
+        return h;
+  }
+
+  function prepararBusca() {
+    var alvo = $('#sugestoes');
+    var campo = $('#busca');
+    if (!alvo || !campo || !window.ConnectSearch || !window.BUSCA) return;
+    var idx = indiceBusca();
+    var tmr;
+    // vindo do botão Busca da barra inferior do celular: o cursor já cai no campo
+    if (/[?&]foco=1/.test(location.search) && !campo.value) campo.focus();
+    // teclado: seta para baixo/cima percorre as sugestões; Esc fecha e volta ao campo
+    campo.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' && !alvo.hidden) { var a = $('a', alvo); if (a) { e.preventDefault(); a.focus(); } }
+    });
+    alvo.addEventListener('keydown', function (e) {
+      var links = $$('a', alvo), i = links.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); (links[i + 1] || links[0]).focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (i <= 0) campo.focus(); else links[i - 1].focus(); }
+      else if (e.key === 'Escape') { alvo.hidden = true; campo.focus(); }
+    });
+    campo.addEventListener('input', function () {
+      clearTimeout(tmr);
+      var q = campo.value.trim();
+      if (q.length < 2) { alvo.hidden = true; campo.setAttribute('aria-expanded', 'false'); return; }
+      tmr = setTimeout(function () {
+        var h = montarSugestoes(q, idx);
         alvo.innerHTML = h;
         alvo.hidden = false;
         campo.setAttribute('aria-expanded', 'true');
@@ -1442,6 +1450,7 @@
     }
     var bm = $('[data-menu]'), mm = $('#menu-mobile');
     if (bm && mm) bm.addEventListener('click', function () {
+      if (celular() && $('#menu-gaveta')) return;          // no celular quem abre é a gaveta lateral
       var aberto = !mm.hidden; mm.hidden = aberto;
       bm.setAttribute('aria-expanded', aberto ? 'false' : 'true'); bm.setAttribute('aria-label', aberto ? 'Abrir menu' : 'Fechar menu');
       if (!aberto) { var p1 = $('a,button', mm); if (p1) p1.focus(); }
@@ -1449,6 +1458,137 @@
     if (mm) document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && !mm.hidden) { mm.hidden = true; bm.setAttribute('aria-expanded', 'false'); bm.focus(); }
     });
+    iniciarMobile();
+  }
+
+  /* ---------------------------------------------------------------- celular (até 599 px): gaveta lateral e busca na barra inferior
+     Tudo aqui só age quando a tela é de celular; no computador e no tablet nada disso aparece nem responde. */
+  function celular() { return !!(window.matchMedia && window.matchMedia('(max-width: 599px)').matches); }
+
+  function iniciarMobile() {
+    var g = $('#menu-gaveta'), fundo = $('[data-gaveta-fundo]'), bm = $('[data-menu]');
+    var barra = $('.mobile-bar'), abrirB = $('[data-bb-abrir]'), form = $('[data-bb-form]'), campoB = $('#bb-q'), sug = $('#bb-sug');
+    var raiz = document.documentElement, mq = window.matchMedia ? window.matchMedia('(max-width: 599px)') : null;
+    var travados = [], focoAntes = null, tmrB;
+
+    /* ---------- gaveta lateral do menu ---------- */
+    function gavetaAberta() { return !!g && g.classList.contains('on'); }
+    function travar(sim) {
+      if (sim) {
+        travados = [].filter.call(document.body.children, function (el) {
+          return el !== g && el !== fundo && !/^(SCRIPT|NOSCRIPT|STYLE)$/.test(el.tagName) && !el.inert;
+        });
+        travados.forEach(function (el) { el.inert = true; });
+      } else { travados.forEach(function (el) { el.inert = false; }); travados = []; }
+    }
+    // pasta "Séries": abre e fecha com animação (a altura é animada por CSS; aqui só o estado)
+    function pastaSeries(abrir) {
+      var p = g && $('.gaveta-pasta', g), b = p && $('[data-gaveta-pasta]', p);
+      if (!p || !b) return;
+      p.classList.toggle('aberta', !!abrir);
+      b.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+    }
+    function abrirGaveta() {
+      if (!g || !fundo || !celular() || gavetaAberta()) return;
+      fecharBusca(false);
+      focoAntes = document.activeElement;
+      g.classList.add('on'); fundo.classList.add('on'); raiz.classList.add('gaveta-aberta');
+      travar(true);
+      if (bm) { bm.setAttribute('aria-expanded', 'true'); bm.setAttribute('aria-label', 'Fechar menu'); }
+      g.focus({ preventScroll: true });          // o foco entra na gaveta sem acender um contorno no X; Tab segue para o primeiro botão
+    }
+    function fecharGaveta(devolverFoco) {
+      if (!g || !gavetaAberta()) return;
+      g.classList.remove('on'); fundo.classList.remove('on'); raiz.classList.remove('gaveta-aberta');
+      travar(false);
+      pastaSeries(false);
+      if (bm) { bm.setAttribute('aria-expanded', 'false'); bm.setAttribute('aria-label', 'Abrir menu'); }
+      if (devolverFoco !== false && bm) bm.focus({ preventScroll: true });   // sem preventScroll a página pularia para o topo, onde fica o botão
+      focoAntes = null;
+    }
+    if (g && fundo && bm) {
+      bm.addEventListener('click', function () { if (celular()) { gavetaAberta() ? fecharGaveta(true) : abrirGaveta(); } });
+      fundo.addEventListener('click', function () { fecharGaveta(true); });          // a fresta desfocada também fecha
+      $$('[data-gaveta-fechar]', g).forEach(function (b) { b.addEventListener('click', function () { fecharGaveta(true); }); });
+      var bp = $('[data-gaveta-pasta]', g);
+      if (bp) bp.addEventListener('click', function () { pastaSeries(!$('.gaveta-pasta', g).classList.contains('aberta')); });
+      // ao seguir um link, fecha antes de sair: se a pessoa voltar, a página não reaparece com o menu aberto
+      g.addEventListener('click', function (e) { if (e.target.closest('a[href]')) fecharGaveta(false); });
+      document.addEventListener('keydown', function (e) {
+        if (!gavetaAberta()) return;
+        if (e.key === 'Escape') { e.preventDefault(); fecharGaveta(true); return; }
+        if (e.key === 'Tab') {                                                       // foco preso dentro da gaveta
+          var f = $$('a[href], button', g).filter(function (el) { return el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden'; });
+          if (!f.length) return;
+          var p = f[0], u = f[f.length - 1];
+          if (e.shiftKey && document.activeElement === p) { e.preventDefault(); u.focus(); }
+          else if (!e.shiftKey && document.activeElement === u) { e.preventDefault(); p.focus(); }
+        }
+      });
+    }
+
+    /* ---------- busca dentro da barra inferior ---------- */
+    function buscaAberta() { return !!barra && barra.classList.contains('bb-aberta'); }
+    function posTeclado() {
+      var vv = window.visualViewport;
+      if (!vv) return;
+      var kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      raiz.style.setProperty('--bb-kb', kb + 'px');
+      raiz.style.setProperty('--bb-vh', Math.round(vv.height) + 'px');
+    }
+    function limparTeclado() { raiz.style.removeProperty('--bb-kb'); raiz.style.removeProperty('--bb-vh'); }
+    function mostrarSug() {
+      if (!sug || !campoB) return;
+      var q = campoB.value.trim();
+      if (q.length < 2 || !window.ConnectSearch || !window.BUSCA) { sug.hidden = true; campoB.setAttribute('aria-expanded', 'false'); return; }
+      sug.innerHTML = montarSugestoes(q, indiceBusca());
+      sug.hidden = false; campoB.setAttribute('aria-expanded', 'true');
+    }
+    function abrirBusca(e) {
+      if (!celular() || !barra || !form || !campoB) return;                          // fora do celular o link segue normal
+      if (document.body.getAttribute('data-view') === 'busca') {                      // na página de busca usa o campo dela
+        var c = $('#busca'); if (c) { if (e) e.preventDefault(); window.scrollTo(0, 0); c.focus(); }
+        return;
+      }
+      if (e) e.preventDefault();
+      if (buscaAberta()) { campoB.focus(); return; }
+      fecharGaveta(false);
+      barra.classList.add('bb-aberta');
+      if (abrirB) abrirB.setAttribute('aria-expanded', 'true');
+      posTeclado();
+      campoB.focus();
+    }
+    function fecharBusca(devolverFoco) {
+      if (!buscaAberta()) return;
+      clearTimeout(tmrB);
+      barra.classList.remove('bb-aberta');
+      if (abrirB) abrirB.setAttribute('aria-expanded', 'false');
+      if (campoB) { campoB.value = ''; campoB.setAttribute('aria-expanded', 'false'); campoB.blur(); }
+      if (sug) { sug.hidden = true; sug.innerHTML = ''; }
+      limparTeclado();
+      if (devolverFoco !== false && abrirB) abrirB.focus({ preventScroll: true });
+    }
+    if (barra && form && campoB && abrirB) {
+      abrirB.addEventListener('click', abrirBusca);
+      $('[data-bb-fechar]', form).addEventListener('click', function () { fecharBusca(true); });
+      campoB.addEventListener('input', function () { clearTimeout(tmrB); tmrB = setTimeout(mostrarSug, 120); });
+      campoB.addEventListener('focus', function () { if (campoB.value.trim().length >= 2) mostrarSug(); });
+      campoB.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); fecharBusca(true); } });
+      form.addEventListener('submit', function (e) { if (campoB.value.trim().length === 0) { e.preventDefault(); campoB.focus(); } });
+      // tocar fora da barra e da lista esconde só as sugestões; a barra continua em modo busca até a seta
+      document.addEventListener('pointerdown', function (e) {
+        if (buscaAberta() && sug && !e.target.closest('.mobile-bar, #bb-sug')) { sug.hidden = true; campoB.setAttribute('aria-expanded', 'false'); }
+      });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', function () { if (buscaAberta()) posTeclado(); });
+        window.visualViewport.addEventListener('scroll', function () { if (buscaAberta()) posTeclado(); });
+      }
+    }
+
+    /* ---------- tela muda de tamanho ou a página volta do histórico ---------- */
+    function sairDoCelular() { fecharGaveta(false); fecharBusca(false); }
+    if (mq) { if (mq.addEventListener) mq.addEventListener('change', function () { if (!mq.matches) sairDoCelular(); }); else if (mq.addListener) mq.addListener(function () { if (!mq.matches) sairDoCelular(); }); }
+    window.addEventListener('pageshow', function (e) { if (e.persisted) sairDoCelular(); });
   }
 
 
