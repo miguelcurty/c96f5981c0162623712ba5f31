@@ -956,3 +956,50 @@ details.pasta-grupo .spec-table th, details.pasta-grupo .spec-table td { padding
   .mobile-bar > a, .mobile-bar > button, .mobile-bar .bb-busca .bb-voltar, .mobile-bar .bb-busca .bb-ok, .gaveta-chev { transition: none !important; animation: none !important; }
   .bb-sug:not([hidden]) { animation: none !important; }
 }
+
+/* ================= celular (até 599 px): a lista de pedido abre como barra lateral, igual ao menu; lixeira no topo (pedido 11/12) =================
+   No computador e no tablet a lista continua como era (gaveta de 480 px e botão "Limpar lista" no fim). */
+.dialog-trash, .limpar-confirma { display: none; }
+@media (max-width: 599px) {
+  .dialog.drawer { width: min(88vw, 400px); max-width: none; margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; border-radius: 0;
+    box-shadow: -10px 0 34px rgba(14, 22, 32, .22); }
+  .dialog.drawer:focus { outline: none; }
+  .dialog.drawer::backdrop { background: rgba(14, 22, 32, .38); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  /* cabeçalho: título, lixeira e X na mesma linha; lixeira separada do X para não tocar sem querer */
+  .dialog.drawer .dialog-head { height: 72px; padding: 0 6px 0 20px; gap: 2px; }
+  .dialog.drawer .dialog-head h2 { flex: 1; min-width: 0; font-size: 20px; line-height: 1.2; }
+  .dialog.drawer .dialog-head .icon-btn { width: 46px; height: 46px; border: 0; background: transparent; border-radius: 12px; font-size: 22px; color: var(--color-ink);
+    transition: transform .12s ease, background-color .15s ease, color .15s ease; }
+  .dialog.drawer .dialog-head .icon-btn:active { transform: scale(.88); background: var(--color-surface); }
+  .dialog.drawer .dialog-trash { display: inline-flex; align-items: center; justify-content: center; margin-right: 6px; }
+  .dialog.drawer .dialog-trash svg { width: 24px; height: 24px; }
+  .dialog.drawer .dialog-trash[aria-expanded="true"] { background: #fdecea; color: #b3261e; }
+  .dialog.drawer [data-limpar-lista] { display: none; }
+  /* confirmação de limpar: desce de baixo do cabeçalho, sem janela do sistema */
+  .dialog.drawer .limpar-confirma { display: grid; grid-template-rows: 0fr; visibility: hidden; position: sticky; top: 72px; z-index: 1; background: #fdf3f2;
+    transition: grid-template-rows .28s cubic-bezier(.22, .8, .3, 1), visibility 0s linear .28s; }
+  .dialog.drawer.limpar-aberta .limpar-confirma { grid-template-rows: 1fr; visibility: visible; border-bottom: 1px solid #f0c9c6;
+    transition: grid-template-rows .28s cubic-bezier(.22, .8, .3, 1), visibility 0s; }
+  .limpar-in { min-height: 0; overflow: hidden; }
+  .limpar-corpo { padding: 14px 20px 16px; opacity: 0; transform: translateY(-6px); transition: opacity .15s ease, transform .15s ease; }
+  .dialog.drawer.limpar-aberta .limpar-corpo { opacity: 1; transform: none; transition: opacity .25s ease .08s, transform .3s cubic-bezier(.22, .8, .3, 1) .08s; }
+  .limpar-corpo p { margin: 0 0 12px; font-weight: 600; }
+  .limpar-acoes { display: flex; gap: 10px; }
+  .limpar-acoes .btn { flex: 1; min-height: 46px; margin: 0; }
+  .limpar-acoes .btn:active { transform: scale(.96); }
+  .btn.perigo { background: #b3261e; border-color: #b3261e; color: #fff; }
+  /* entrada e saída: desliza pela direita, o fundo desfoca; o conteúdo aparece logo depois */
+  .dialog.drawer[open] { animation: lista-entra .3s cubic-bezier(.22, .8, .3, 1) both; }
+  .dialog.drawer[open]::backdrop { animation: lista-fundo-entra .26s ease both; }
+  .dialog.drawer[open] .dialog-body { animation: lista-corpo .38s cubic-bezier(.22, .8, .3, 1) .08s both; }
+  .dialog.drawer.saindo { animation: lista-sai .24s cubic-bezier(.4, 0, 1, 1) both; }
+  .dialog.drawer.saindo::backdrop { animation: lista-fundo-sai .24s ease both; }
+}
+@keyframes lista-entra { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes lista-sai { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes lista-fundo-entra { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lista-fundo-sai { from { opacity: 1; } to { opacity: 0; } }
+@keyframes lista-corpo { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+@media (max-width: 599px) and (prefers-reduced-motion: reduce) {
+  .dialog.drawer, .dialog.drawer::backdrop, .dialog.drawer .dialog-body, .limpar-confirma, .limpar-corpo, .dialog.drawer .dialog-head .icon-btn { animation: none !important; transition: none !important; }
+}

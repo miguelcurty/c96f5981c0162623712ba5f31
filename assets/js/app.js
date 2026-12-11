@@ -153,9 +153,12 @@
       dialogo.addEventListener('click', function (e) {
         if (e.target === dialogo || e.target.closest('[data-fechar]')) fechar();
       });
-      dialogo.addEventListener('cancel', function (e) { e.preventDefault(); fechar(); });
+      dialogo.addEventListener('cancel', function (e) { e.preventDefault(); if (dialogo.classList.contains('limpar-aberta')) { confirmaLimpar(false); return; } fechar(); });
     }
-    ultimoFoco = document.activeElement;
+    fechandoTk++;                                   // cancela um fechamento animado que ainda esteja pendente
+    var jaAberto = dialogo.open;
+    $$('.dialog-trash, .limpar-confirma', dialogo).forEach(function (el) { el.remove(); });
+    if (!jaAberto) ultimoFoco = document.activeElement;
     dialogo.className = 'dialog ' + (modo || '');
     $('#dialog-title', dialogo).textContent = titulo;
     $('#dialog-content', dialogo).innerHTML = html;
@@ -168,18 +171,56 @@
       t.hidden = true;
       avisoNoDialogo(dialogo, t.textContent, false);
     }
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var gavetaCel = modo === 'drawer' && celular();   // no celular a lista desliza pelo CSS, como o menu lateral
+    if (!gavetaCel && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       dialogo.animate([{ opacity: .6, transform: modo === 'drawer' ? 'translateX(24px)' : 'translateY(8px)' },
         { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.32,.72,0,1)' });
     }
-    var foco = dialogo.querySelector('input, button, a');
-    if (foco) foco.focus();
+    if (gavetaCel) {
+      if (!jaAberto) { dialogo.setAttribute('tabindex', '-1'); dialogo.focus({ preventScroll: true }); }   // sem contorno em botão; Tab segue para o primeiro
+    } else {
+      var foco = dialogo.querySelector('input, button, a');
+      if (foco) foco.focus();
+    }
   }
+  var fechandoTk = 0;
   function fechar() {
     if (!dialogo) return;
-    dialogo.close();
+    var reduz = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // celular: a lista sai deslizando (e o fundo some) antes de fechar de verdade
+    if (dialogo.open && celular() && dialogo.classList.contains('drawer') && !reduz) {
+      if (dialogo.classList.contains('saindo')) return;
+      var tk = ++fechandoTk;
+      dialogo.classList.add('saindo');
+      setTimeout(function () { if (tk === fechandoTk) concluirFechar(); }, 240);
+      return;
+    }
+    concluirFechar();
+  }
+  function concluirFechar() {
+    if (!dialogo) return;
+    dialogo.classList.remove('saindo', 'limpar-aberta');
+    if (dialogo.open) dialogo.close();
     document.body.classList.remove('modal-open');
-    if (ultimoFoco && ultimoFoco.isConnected) ultimoFoco.focus();
+    if (ultimoFoco && ultimoFoco.isConnected) { if (celular()) ultimoFoco.focus({ preventScroll: true }); else ultimoFoco.focus(); }
+  }
+  // lixeira no topo da lista (celular): pede confirmação embaixo do cabeçalho, sem janela do sistema
+  function confirmaLimpar(abrir) {
+    if (!dialogo) return;
+    var cont = $('.limpar-confirma', dialogo), lx = $('[data-lixeira]', dialogo);
+    if (!cont || !lx) return;
+    var quer = (abrir === undefined) ? !dialogo.classList.contains('limpar-aberta') : !!abrir;
+    dialogo.classList.toggle('limpar-aberta', quer);
+    lx.setAttribute('aria-expanded', quer ? 'true' : 'false');
+    var alvo = quer ? $('[data-limpar-cancela]', dialogo) : lx;
+    if (alvo) alvo.focus({ preventScroll: true });
+  }
+  function limparTudo() {
+    state.items = []; state.note = '';
+    salvar(); redesenharListas();
+    try { if (/^#v[12]=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); } catch (err) { }
+    if (dialogo && dialogo.open) { mostrarGaveta(); }
+    toast('Lista limpa.');
   }
 
   // `comNota` = campo de observação do item. Sai da lista e da gaveta; fica só na tela de revisar e enviar
@@ -221,6 +262,21 @@
         '<button class="btn full mt-sm" type="button" data-continuar>Continuar escolhendo</button>' +
         '<button class="btn quiet full mt-sm" type="button" data-limpar-lista>Limpar lista</button>' : '');
     abrirDialogo('Sua lista de pedido', html, 'drawer');
+    if (n) {                                          // lixeira ao lado do X (só aparece no celular, por CSS)
+      var cab = $('.dialog-head', dialogo), fx = cab && $('[data-fechar]', cab);
+      if (cab && fx) {
+        var lx = document.createElement('button');
+        lx.type = 'button'; lx.className = 'dialog-trash icon-btn'; lx.setAttribute('data-lixeira', '');
+        lx.setAttribute('aria-label', 'Limpar a lista'); lx.setAttribute('aria-expanded', 'false'); lx.setAttribute('aria-controls', 'limpar-confirma');
+        lx.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h6a1.5 1.5 0 0 0 1.5-1.5L17.5 7M10 11v6M14 11v6"/></svg>';
+        cab.insertBefore(lx, fx);
+        var cf = document.createElement('div');
+        cf.className = 'limpar-confirma'; cf.id = 'limpar-confirma'; cf.setAttribute('role', 'group'); cf.setAttribute('aria-label', 'Confirmar limpar a lista');
+        cf.innerHTML = '<div class="limpar-in"><div class="limpar-corpo"><p>Tirar todos os itens da lista?</p><div class="limpar-acoes">' +
+          '<button type="button" class="btn" data-limpar-cancela>Cancelar</button><button type="button" class="btn perigo" data-limpar-ok>Limpar</button></div></div></div>';
+        cab.insertAdjacentElement('afterend', cf);
+      }
+    }
   }
 
   /* ---------------------------------------------------------------- kit */
@@ -1188,14 +1244,13 @@
     if (t.closest('[data-continuar]')) { fechar(); return; }
     if (t.closest('[data-pular]')) { fechar(); return; }
     // limpar a lista inteira, com confirmação (reunião 1617, ação 7) — vale na lista e na gaveta
+    if (t.closest('[data-lixeira]')) { confirmaLimpar(); return; }
+    if (t.closest('[data-limpar-cancela]')) { confirmaLimpar(false); return; }
+    if (t.closest('[data-limpar-ok]')) { limparTudo(); return; }
     if (t.closest('[data-limpar-lista]')) {
       if (!state.items.length) { toast('A lista já está vazia.'); return; }
       if (!window.confirm('Tem certeza? Isso tira todos os itens da lista.')) return;
-      state.items = []; state.note = '';
-      salvar(); redesenharListas();
-      try { if (/^#v[12]=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); } catch (err) { }
-      if (dialogo && dialogo.open) { mostrarGaveta(); }
-      toast('Lista limpa.');
+      limparTudo();
       return;
     }
     if (t.closest('[data-recuperar]')) { recuperarUltimoPedido(); return; }
@@ -1588,7 +1643,11 @@
     /* ---------- tela muda de tamanho ou a página volta do histórico ---------- */
     function sairDoCelular() { fecharGaveta(false); fecharBusca(false); }
     if (mq) { if (mq.addEventListener) mq.addEventListener('change', function () { if (!mq.matches) sairDoCelular(); }); else if (mq.addListener) mq.addListener(function () { if (!mq.matches) sairDoCelular(); }); }
-    window.addEventListener('pageshow', function (e) { if (e.persisted) sairDoCelular(); });
+    window.addEventListener('pageshow', function (e) {
+      if (!e.persisted) return;
+      sairDoCelular();
+      if (celular() && dialogo && dialogo.open && dialogo.classList.contains('drawer')) concluirFechar();   // a lista não volta aberta do histórico
+    });
   }
 
 
