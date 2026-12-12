@@ -1049,3 +1049,22 @@ details.pasta-grupo .spec-table th, details.pasta-grupo .spec-table td { padding
 @media (max-width: 599px) and (prefers-reduced-motion: reduce) {
   .cel-cont.bump { animation: none; } .cel-pontos button::before, .hero-actions .btn, .hero-actions .search-hint .link { transition: none; }
 }
+
+/* ================= celular (até 599 px): séries da home em lista compacta (antes: 9 quadrados de ~200 px = ~2.000 px de rolagem) ================= */
+@media (max-width: 599px) {
+  .serie-grid { display: flex; flex-direction: column; gap: 10px; }
+  .serie-grid .serie-card, .serie-grid .serie-card:last-child:nth-child(odd) { display: grid; grid-template-columns: 68px minmax(0, 1fr) 14px; grid-template-rows: auto auto; column-gap: 12px; row-gap: 2px;
+    align-items: center; padding: 14px 16px 14px 14px; min-height: 78px; border: 1px solid var(--color-line); border-left: 3px solid var(--color-line); border-radius: 12px; background: #fff;
+    transition: transform .14s ease, background-color .18s ease, border-color .18s ease; -webkit-tap-highlight-color: transparent; }
+  .serie-grid .serie-card:active { transform: scale(.985); background: var(--color-surface); border-left-color: var(--color-accent-2); }
+  .serie-grid .serie-card strong { grid-column: 1; grid-row: 1 / 3; margin: 0; font-size: 21px; letter-spacing: -.02em; align-self: center; overflow-wrap: anywhere; }
+  .serie-grid .serie-card-txt { grid-column: 2; grid-row: 1; margin: 0; font-size: 14px; line-height: 1.4; color: var(--color-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .serie-grid .serie-card-n { grid-column: 2; grid-row: 2; font-size: 12px; margin: 0; }
+  .serie-grid .serie-card-n svg { display: none; }
+  .serie-grid .serie-card::after { content: ""; grid-column: 3; grid-row: 1 / 3; width: 8px; height: 8px; border-top: 2px solid var(--color-accent-2); border-right: 2px solid var(--color-accent-2);
+    transform: rotate(45deg); justify-self: center; transition: transform .18s ease; }
+  .serie-grid .serie-card:active::after { transform: translateX(3px) rotate(45deg); }
+  .serie-grid .serie-card:hover, .serie-grid .serie-card:focus-visible { transform: none; box-shadow: none; border-top-color: var(--color-line); }
+  .serie-grid .serie-card:focus-visible { outline: 2px solid var(--color-accent-2); outline-offset: 2px; }
+}
+@media (max-width: 599px) and (prefers-reduced-motion: reduce) { .serie-grid .serie-card, .serie-grid .serie-card::after { transition: none; } }
