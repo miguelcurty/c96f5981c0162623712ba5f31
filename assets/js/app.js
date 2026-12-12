@@ -850,19 +850,31 @@
     if (painel && !$('.filters-bar', painel)) {
       // celular: o painel vira uma gaveta em tela cheia, com botão fixo "Ver N produtos"
       var topo = document.createElement('div'); topo.className = 'filters-bar';
-      topo.innerHTML = '<button type="button" class="btn quiet" data-fechar-filtros>Fechar</button>';
+      topo.innerHTML = '<button type="button" class="btn quiet" data-fechar-filtros aria-label="Fechar filtros"><svg class="fil-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="fil-x-t">Fechar</span></button>';
       painel.insertBefore(topo, painel.firstChild);
       var rodape = document.createElement('div'); rodape.className = 'filters-foot';
       rodape.innerHTML = '<button type="button" class="btn primary" data-ver-resultados data-fechar-filtros>Ver produtos</button>';
       painel.appendChild(rodape);
     }
+    // celular (até 599 px): o painel desliza pela esquerda, com fundo desfocado e fresta que fecha ao toque (como o menu, mas do outro lado)
+    var fundoF = $('.filtros-fundo');
+    if (painel && !fundoF) {
+      fundoF = document.createElement('div'); fundoF.className = 'filtros-fundo'; fundoF.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(fundoF);
+      fundoF.addEventListener('click', function () { window.__gaveta(false); });
+      painel.setAttribute('tabindex', '-1');
+    }
     function gaveta(abrir) {
       if (!painel) return;
+      var cel = celular();
       painel.classList.toggle('open', abrir);
+      if (fundoF) fundoF.classList.toggle('on', abrir && cel);
       document.body.classList.toggle('filters-lock', abrir && window.matchMedia('(max-width: 900px)').matches);
       if (botaoFiltros) botaoFiltros.setAttribute('aria-expanded', abrir ? 'true' : 'false');
-      if (abrir) { var f1 = $('input:not(:disabled)', painel); if (f1 && window.matchMedia('(max-width: 900px)').matches) f1.focus(); }
-      else if (botaoFiltros) botaoFiltros.focus();
+      if (abrir) {
+        if (cel) painel.focus({ preventScroll: true });   // foco no painel (sem contorno); o Tab segue para o primeiro campo
+        else { var f1 = $('input:not(:disabled)', painel); if (f1 && window.matchMedia('(max-width: 900px)').matches) f1.focus(); }
+      } else if (botaoFiltros) { if (cel) botaoFiltros.focus({ preventScroll: true }); else botaoFiltros.focus(); }
     }
     window.__gaveta = gaveta;
     $$('[data-fechar-filtros]').forEach(function (b) { b.addEventListener('click', function () { gaveta(false); var t = $('#titulo-lista') || $('h1'); if (t) t.scrollIntoView({ block: 'start' }); }); });
