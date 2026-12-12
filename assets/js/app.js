@@ -1364,6 +1364,28 @@
     // janela do conjunto: cada marcação atualiza o total do rodapé
     if (campo.closest && campo.closest('#kit-form')) atualizarTotalKit();
   });
+  // "Complete o conjunto": a opção de terminal é um grupo de botões de escolha (radio), que o navegador não deixa desmarcar.
+  // Aqui, tocar de novo na opção já marcada a desmarca (mouse, dedo e teclado com Espaço).
+  var radioEstavaMarcado = null;
+  function radioDoAlvo(el) {
+    if (!el || !el.closest || !el.closest('#kit-form')) return null;
+    if (el.matches && el.matches('input[type=radio]')) return el;
+    var rot = el.closest('label.kit-opt');
+    return rot ? rot.querySelector('input[type=radio]') : null;
+  }
+  document.addEventListener('pointerdown', function (e) { var r = radioDoAlvo(e.target); radioEstavaMarcado = r && r.checked ? r : null; }, true);
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== ' ' && e.key !== 'Enter') return;
+    var r = radioDoAlvo(e.target); radioEstavaMarcado = r && r.checked ? r : null;
+  }, true);
+  document.addEventListener('click', function (e) {
+    var r = e.target && e.target.matches && e.target.matches('input[type=radio]') ? radioDoAlvo(e.target) : null;
+    if (!r || radioEstavaMarcado !== r) { if (r) radioEstavaMarcado = null; return; }
+    radioEstavaMarcado = null;
+    r.checked = false;
+    atualizarTotalKit();
+  });
+
   document.addEventListener('change', function (e) {
     var campo = e.target;
     if (campo.closest && campo.closest('#kit-form') && !campo.hasAttribute('data-kitq')) { atualizarTotalKit(); return; }
