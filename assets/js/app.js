@@ -1023,6 +1023,51 @@
   /* ---------------------------------------------------------------- página de produto */
   function paginaProduto() {
     var v = 1;
+    // celular (até 599 px): fotos em faixa deslizante com pontinhos e contador, como no Instagram.
+    // A faixa é montada uma vez; o CSS só a mostra no celular, então computador e tablet seguem com as miniaturas.
+    (function carrosselCelular() {
+      var miniaturas = $$('.thumbs [data-view-photo]'), folha = $('.gallery-sheet .sheet-photo');
+      if (miniaturas.length < 2 || !folha) return;
+      var s = document.body.getAttribute('data-slug'), pnx = document.body.getAttribute('data-pn') || '';
+      var vistas = miniaturas.map(function (b) { return Number(b.getAttribute('data-view-photo')); });
+      var n = vistas.length;
+      var trilho = document.createElement('div'); trilho.className = 'cel-trilho'; trilho.setAttribute('tabindex', '0');
+      trilho.setAttribute('role', 'group'); trilho.setAttribute('aria-roledescription', 'carrossel'); trilho.setAttribute('aria-label', 'Fotos de ' + pnx);
+      trilho.innerHTML = vistas.map(function (k, i) {
+        var ss = [480, 960, 1600].map(function (w) { return BASE + 'assets/img/' + s + '/' + k + '-' + w + '.webp ' + w + 'w'; }).join(', ');
+        return '<div class="cel-slide" role="group" aria-roledescription="foto" aria-label="Foto ' + (i + 1) + ' de ' + n + '"><img data-zoom data-vista="' + k + '" src="' + BASE + 'assets/img/' + s + '/' + k + '-960.webp" srcset="' + ss + '" sizes="100vw" width="960" height="720" alt="' + esc(pnx) + ' — foto ' + (i + 1) + ' de ' + n + '" ' + (i ? 'loading="lazy"' : 'loading="eager"') + ' decoding="async" draggable="false"></div>';
+      }).join('');
+      var cont = document.createElement('span'); cont.className = 'cel-cont'; cont.setAttribute('aria-hidden', 'true'); cont.textContent = '1/' + n;
+      var pontos = document.createElement('div'); pontos.className = 'cel-pontos'; pontos.setAttribute('role', 'group'); pontos.setAttribute('aria-label', 'Escolher foto');
+      pontos.innerHTML = vistas.map(function (k, i) { return '<button type="button" data-ponto="' + i + '" aria-label="Foto ' + (i + 1) + ' de ' + n + '"' + (i ? '' : ' aria-current="true"') + '></button>'; }).join('');
+      folha.appendChild(trilho); folha.appendChild(cont);
+      folha.parentNode.insertBefore(pontos, folha.nextSibling);
+      folha.classList.add('tem-carrossel'); pontos.closest('.sheet').classList.add('tem-carrossel');
+      var atual = 0, tick = 0;
+      function marcar(i) {
+        if (i === atual) return; atual = i; v = vistas[i];
+        cont.textContent = (i + 1) + '/' + n;
+        cont.classList.remove('bump'); void cont.offsetWidth; cont.classList.add('bump');
+        $$('button', pontos).forEach(function (p, j) { if (j === i) p.setAttribute('aria-current', 'true'); else p.removeAttribute('aria-current'); });
+        var ref = $('.gallery-sheet .sheet-meta span:last-child');
+        if (ref && pnx) ref.textContent = 'REF. ' + pnx + ' · VISTA ' + (v < 10 ? '0' : '') + v;
+      }
+      trilho.addEventListener('scroll', function () {
+        if (tick) return;
+        tick = requestAnimationFrame(function () { tick = 0; var w = trilho.clientWidth || 1; marcar(Math.max(0, Math.min(n - 1, Math.round(trilho.scrollLeft / w)))); });
+      }, { passive: true });
+      pontos.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-ponto]'); if (!b) return;
+        var i = Number(b.getAttribute('data-ponto')), reduz = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        trilho.scrollTo({ left: i * trilho.clientWidth, behavior: reduz ? 'auto' : 'smooth' });
+      });
+      trilho.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
+        e.preventDefault(); trilho.scrollBy({ left: d * trilho.clientWidth, behavior: 'smooth' });
+      });
+      // girou a tela ou mudou a largura: mantém a mesma foto em vista
+      window.addEventListener('resize', function () { trilho.scrollLeft = atual * trilho.clientWidth; });
+    })();
     $$('[data-view-photo]').forEach(function (b) {
       b.addEventListener('click', function () {
         v = Number(b.getAttribute('data-view-photo'));
