@@ -206,6 +206,16 @@
         if (t.length < 2) continue;
         if (hay.indexOf(t) >= 0) achou++;
       }
+      // Nomenclatura original da TE (it.en; reunião 2235, ação 4): só entra quando o texto em
+      // português não achou nada — assim a busca em português mantém a mesma ordem de antes.
+      if (!achou && it.en) {
+        var hayEn = normalize(it.en);
+        for (var j = 0; j < p.terms.length; j++) {
+          var te = p.terms[j];
+          if (!/^[a-z]{4,}$/.test(te)) continue;   // só palavras (nº de vias, bitola etc. não entram aqui)
+          if (hayEn.indexOf(te) >= 0) achou++;
+        }
+      }
       if (achou) s += 6 * achou;
       else if (!hits.length) return -1;   // sem critério casando, o termo livre é obrigatório
     }

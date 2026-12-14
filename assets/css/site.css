@@ -1069,10 +1069,11 @@ details.pasta-grupo .spec-table th, details.pasta-grupo .spec-table td { padding
 }
 @media (max-width: 599px) and (prefers-reduced-motion: reduce) { .serie-grid .serie-card, .serie-grid .serie-card::after { transition: none; } }
 
-/* ================= celular (até 599 px): filtros em gaveta que desliza da ESQUERDA (o botão Filtros fica à esquerda), mesmo padrão do menu =================
-   Tablet (600–900 px) e computador seguem como eram. */
+/* ================= celular e tablet (até 900 px): filtros em gaveta que desliza da ESQUERDA (o botão Filtros fica na barra de ferramentas), mesmo padrão do menu =================
+   Rodada 3 (reunião 2235): a gaveta do celular passa a valer também no tablet (600–900 px); no computador
+   (901 px ou mais) os filtros continuam na coluna lateral, como eram. */
 .filtros-fundo { display: none; }
-@media (max-width: 599px) {
+@media (max-width: 900px) {
   .filtros-fundo { display: block; position: fixed; inset: 0; z-index: 200; background: rgba(14, 22, 32, .38); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
     opacity: 0; visibility: hidden; transition: opacity .26s ease, visibility 0s linear .26s; }
   .filtros-fundo.on { opacity: 1; visibility: visible; transition: opacity .26s ease, visibility 0s; }
@@ -1095,17 +1096,257 @@ details.pasta-grupo .spec-table th, details.pasta-grupo .spec-table td { padding
   .filters-foot .btn, .filters-bar .btn { transition: transform .12s ease, background-color .15s ease; }
   .filters-foot .btn:active, .filters-bar .btn:active { transform: scale(.97); }
 }
-@media (max-width: 599px) and (prefers-reduced-motion: reduce) {
+@media (max-width: 900px) and (prefers-reduced-motion: reduce) {
   .filtros-fundo, .filters, .filters > .spread, .filters > .filter-group, .filters-foot .btn, .filters-bar .btn { transition: none !important; animation: none !important; }
 }
 
-/* filtros no celular: em vez de "Fechar", um X à esquerda, na mesma linha (tablet e computador seguem com o texto) */
+/* filtros na gaveta (celular e tablet): em vez de "Fechar", um X à esquerda, na mesma linha (computador segue com o texto) */
 .filters-bar .fil-x { display: none; }
-@media (max-width: 599px) {
+@media (max-width: 900px) {
   .filters-bar { justify-content: flex-start; padding: 8px 0; }
   .filters-bar [data-fechar-filtros] { width: 48px; min-width: 48px; height: 48px; min-height: 48px; padding: 0; border: 0; border-radius: 12px; background: transparent; justify-content: center; margin-left: -8px; }
   .filters-bar .fil-x { display: block; width: 24px; height: 24px; transform: rotate(-90deg) scale(.6); opacity: 0; transition: transform .2s ease, opacity .15s ease; }
   .filters.open .filters-bar .fil-x { transform: none; opacity: 1; transition: transform .38s cubic-bezier(.34, 1.56, .64, 1) .1s, opacity .2s ease .1s; }
   .filters-bar .fil-x-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
-@media (max-width: 599px) and (prefers-reduced-motion: reduce) { .filters-bar .fil-x, .filters.open .filters-bar .fil-x { transition: none !important; transform: none; opacity: 1; } }
+@media (max-width: 900px) and (prefers-reduced-motion: reduce) { .filters-bar .fil-x, .filters.open .filters-bar .fil-x { transition: none !important; transform: none; opacity: 1; } }
+
+/* ================= computador — reunião 20261211-2235, ação 2: ajustes da versão de computador =================
+   Regra da reunião: o celular (até 599 px) e o tablet não mudam. Exceções: na faixa de tablet (600–900 px)
+   só a busca e o "Copiar código" da linha do título viram ícones; no celular sai só o botão "Ampliar foto".
+   Por isso tudo aqui mora em @media (min-width: 600px) / (min-width: 901px), e o celular só recebe a
+   regra do "Ampliar foto" (no bloco próprio, no fim). */
+
+/* elementos novos: escondidos até a largura em que existem (celular intacto) */
+.title-search, .lista-topo, .lista-lixeira, .list-page .limpar-confirma { display: none; }
+/* linha vazia que o <br> do cabeçalho "Terminais desta carcaça" criava: reproduzida até 900 px
+   para o tablet ficar idêntico ao backup; no computador é removida (descrição colada no título) */
+.kit-table th small .kit-vazio { display: block; height: 1.3em; }
+
+@media (min-width: 600px) {
+  /* ---- busca da linha do título: no tablet é a lupa (abre a barra inteira com o cursor pronto) ---- */
+  .title-search { display: flex; align-items: center; justify-content: flex-end; position: relative; min-width: 0; flex: none; }
+  .title-search-btn { display: inline-flex; flex: none; }
+  .title-search .search-area { display: none; flex: 1 1 auto; min-width: 0; max-width: none; position: relative; }
+  .title-search.aberta { flex: 1 1 auto; }
+  .title-search.aberta .search-area { display: block; }
+  .title-search.aberta .title-search-btn { display: none; }
+  .title-search .search-box { min-height: 48px; gap: 8px; padding-left: 12px; }
+  .title-search .search-box > svg { width: 20px; height: 20px; }
+  .title-search .search-box input { font-size: 16px; padding: 8px 0; }
+  .title-search .search-box .btn { min-height: 38px; margin: 4px; padding: 6px 14px; font-size: 15px; }
+
+  /* linha do título do catálogo: título à esquerda, busca à direita (mesma grade, sem elemento novo) */
+  body[data-view="produtos"] .listing-title { display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "titulo busca" "sub sub"; align-items: center; column-gap: 24px; }
+  body[data-view="produtos"] .listing-title > h1 { grid-area: titulo; }
+  body[data-view="produtos"] .listing-title > .title-search { grid-area: busca; justify-self: end; }
+  body[data-view="produtos"] .listing-title > p { grid-area: sub; }
+
+  /* produto: título à esquerda; "Copiar código" e busca encostados à direita */
+  .product-heading > div:first-child { margin-right: auto; }
+  .product-heading .copy-code { flex: none; }
+
+  /* lista: a linha do título é a faixa do h2; a busca (lupa no tablet) e as ações se acomodam nela */
+  body[data-view="lista"] .section-head {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "titulo topo" "acoes acoes";
+    align-items: center; gap: 12px 24px; margin-bottom: 20px;
+  }
+  body[data-view="lista"] .section-head > div:first-child { grid-area: titulo; }
+  body[data-view="lista"] .section-head .title-search { grid-area: topo; justify-self: end; }
+  body[data-view="lista"] .lista-topo { display: flex; align-items: center; gap: 12px; grid-area: topo; justify-self: end; }
+  body[data-view="lista"] .section-head .row { grid-area: acoes; }
+}
+
+@media (min-width: 600px) and (max-width: 900px) {
+  /* ---- tablet: "Copiar código" vira ícone e mostra o aviso "Copiado" ao clicar ---- */
+  .product-heading .copy-code { width: 48px; min-width: 48px; height: 48px; min-height: 0; padding: 0; margin: 0;
+    justify-content: center; position: relative; }
+  .product-heading .copy-code .copy-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .product-heading .copy-code.copiado::after {
+    content: "Copiado"; position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+    padding: 3px 8px; border-radius: 4px; background: var(--color-ink); color: #fff;
+    font-size: 13px; line-height: 1.4; font-weight: 600; white-space: nowrap; pointer-events: none; z-index: 5;
+  }
+}
+
+@media (min-width: 901px) {
+  /* 1 e 3: a busca agora mora na linha do título; a faixa de busca do cabeçalho sai dessas três páginas */
+  body[data-view="produtos"] .site-header .search-strip,
+  body[data-view="produto"] .site-header .search-strip,
+  body[data-view="lista"] .site-header .search-strip { display: none; }
+
+  /* no computador a barra da linha do título fica sempre aberta e encolhe com a tela */
+  .title-search { display: block; }
+  .title-search .title-search-btn { display: none; }
+  .title-search .search-area { display: block; }
+  .listing-title .title-search { width: clamp(300px, 30vw, 420px); }
+  .product-heading .title-search { width: clamp(300px, 26vw, 340px); }
+  body[data-view="lista"] .section-head .title-search { width: clamp(300px, 26vw, 320px); }
+
+  /* 5: "Terminais desta carcaça" — a descrição fica colada no título (Estampado / Sólido) */
+  .kit-table th small .kit-vazio { display: none; }
+
+  /* 6: "Ampliar foto" continua no computador como estava (a regra que o tira do celular está no fim) */
+
+  /* 7 e 8: lixeira no topo com a mesma confirmação do celular (gaveta e página da lista) */
+  .dialog.drawer .dialog-head { gap: 8px; }
+  .dialog.drawer .dialog-head h2 { flex: 1; min-width: 0; }
+  .dialog.drawer .dialog-trash { display: inline-flex; align-items: center; justify-content: center; }
+  .dialog.drawer .dialog-trash svg { width: 22px; height: 22px; }
+  .dialog.drawer .dialog-trash[aria-expanded="true"],
+  body[data-view="lista"] .lista-lixeira[aria-expanded="true"] { background: #fdecea; color: #b3261e; border-color: #f0c9c6; }
+  .dialog.drawer [data-limpar-lista] { display: none; }
+  body[data-view="lista"] .limpar-linha { display: none; }
+  body[data-view="lista"] .lista-lixeira { display: inline-flex; flex: none; }
+  body[data-view="lista"] .lista-lixeira svg { width: 22px; height: 22px; }
+
+  .dialog.drawer .limpar-confirma,
+  body[data-view="lista"] .limpar-confirma { display: grid; grid-template-rows: 0fr; visibility: hidden; background: #fdf3f2;
+    transition: grid-template-rows .28s cubic-bezier(.22, .8, .3, 1), visibility 0s linear .28s; }
+  .dialog.drawer .limpar-confirma { position: sticky; top: 97px; z-index: 1; }
+  body[data-view="lista"] .limpar-confirma { position: static; margin: -8px 0 16px; }
+  .dialog.drawer.limpar-aberta .limpar-confirma,
+  body[data-view="lista"] .limpar-confirma.limpar-aberta { grid-template-rows: 1fr; visibility: visible; border-bottom: 1px solid #f0c9c6;
+    transition: grid-template-rows .28s cubic-bezier(.22, .8, .3, 1), visibility 0s; }
+  .limpar-in { min-height: 0; overflow: hidden; }
+  .limpar-corpo { padding: 14px 20px 16px; opacity: 0; transform: translateY(-6px); transition: opacity .15s ease, transform .15s ease; }
+  .limpar-aberta .limpar-corpo { opacity: 1; transform: none; transition: opacity .25s ease .08s, transform .3s cubic-bezier(.22, .8, .3, 1) .08s; }
+  .limpar-corpo p { margin: 0 0 12px; font-weight: 600; }
+  .limpar-acoes { display: flex; gap: 10px; }
+  .limpar-acoes .btn { flex: 1; min-height: 46px; margin: 0; }
+  .btn.perigo { background: #b3261e; border-color: #b3261e; color: #fff; }
+
+  /* 8: lista no computador — contato visível sem rolar, observação ao lado do item, conferir mensagem alinhado */
+  body[data-view="lista"] .list-page-grid > section { display: flex; flex-direction: column; }
+  body[data-view="lista"] .list-fields { order: -1; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(200px, 1.35fr);
+    gap: 12px; margin-top: 0; margin-bottom: 16px; }
+  body[data-view="lista"] .list-fields .wide { grid-column: auto; }
+  body[data-view="lista"] .list-fields textarea { min-height: 48px; height: 48px; }
+  body[data-view="lista"] .list-item { grid-template-columns: 96px minmax(0, 1fr) minmax(200px, 300px); align-items: start; column-gap: 16px; }
+  body[data-view="lista"] .list-item .item-note { grid-column: 3; grid-row: 1; margin-top: 0; align-self: start; }
+  body[data-view="lista"] .list-item .item-note label { font-size: 14px; }
+  body[data-view="lista"] .summary > details { text-align: center; }
+  body[data-view="lista"] .summary > details > summary.link { display: flex; width: 100%; justify-content: center; min-height: 44px; font-size: 17px; }
+}
+
+@media (min-width: 901px) and (prefers-reduced-motion: reduce) {
+  .dialog.drawer .limpar-confirma, body[data-view="lista"] .limpar-confirma, .limpar-corpo { transition: none !important; animation: none !important; }
+}
+
+/* 6: "Ampliar foto" sai só no celular — tocar na foto já amplia (o botão continua no computador e no tablet) */
+@media (max-width: 599px) {
+  /* no celular a faixa de ações da galeria tem as miniaturas (que viraram o carrossel) e o
+     botão "Ampliar foto": com o botão, a faixa inteira sai (não sobra espaço vazio). Produto sem
+     foto (faixa vazia) fica exatamente como era. */
+  .gallery-actions:has([data-zoom]) { display: none; }
+  /* o celular usa a busca da barra inferior: a busca nova da linha do título não existe aqui
+     (precisa vencer o `.product-heading > div { display: contents }` do bloco do celular) */
+  .product-heading > .title-search { display: none; }
+}
+
+/* ================= rodada 2 da reunião 20261211-2235: a faixa de busca antiga sai de TODAS as páginas =================
+   Decisão da reunião: a busca sobe para a linha do título e SUBSTITUI a faixa larga abaixo do cabeçalho (nada de duas
+   buscas na mesma tela). Vale para o computador e o tablet em todas as páginas: as 9 séries, como-escolher,
+   privacidade, 404 e busca (além do catálogo, produto e lista, já feitos na rodada 1).
+   No celular (até 599 px) nada muda: a faixa já era escondida (só aparece na busca.html, como antes) e a busca mora
+   na barra inferior; a busca da linha do título continua fora do celular (regra `.title-search { display:none }` acima). */
+@media (min-width: 600px) {
+  /* nenhuma página fica com a faixa de busca larga no cabeçalho */
+  .site-header .search-strip { display: none; }
+
+  /* linha do título das páginas de texto (como escolher, privacidade, busca): título à esquerda, busca à direita,
+     subtítulo na linha de baixo — a mesma grade do catálogo */
+  body[data-view="escolher"] .listing-title,
+  body[data-view="privacidade"] .listing-title,
+  body[data-view="busca"] .listing-title { display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "titulo busca" "sub sub"; align-items: center; column-gap: 24px; }
+  body[data-view="escolher"] .listing-title > h1,
+  body[data-view="privacidade"] .listing-title > h1,
+  body[data-view="busca"] .listing-title > h1 { grid-area: titulo; }
+  body[data-view="escolher"] .listing-title > .title-search,
+  body[data-view="privacidade"] .listing-title > .title-search,
+  body[data-view="busca"] .listing-title > .title-search { grid-area: busca; justify-self: end; }
+  body[data-view="escolher"] .listing-title > p,
+  body[data-view="privacidade"] .listing-title > p,
+  body[data-view="busca"] .listing-title > p { grid-area: sub; }
+
+  /* série: a linha do título (título à esquerda, busca à direita) ocupa a largura da página, como no catálogo;
+     o texto e a prancha continuam nas duas colunas abaixo */
+  .series-hero > .series-header { grid-column: 1 / -1; }
+  .series-hero { row-gap: 0; }
+  .series-title, .error-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
+  .series-title > h1, .error-title > h1 { flex: 0 1 auto; min-width: 0; }
+}
+
+@media (min-width: 901px) {
+  /* mesma largura de barra do catálogo (clamp(300px, 30vw, 420px)) na série e no 404 */
+  .series-title .title-search, .error-title .title-search { width: clamp(300px, 30vw, 420px); }
+}
+
+/* ================= rodada 3 da reunião 20261211-2235: ajustes do tablet (600–900 px) =================
+   1) cabeçalho: o botão "Lista" sai de perto do logo e vai para a direita, junto do ☰, como um grupo de
+      ações, alinhado com ele. Espaço entre os dois = 8 px, o mesmo que a barra inferior do celular usa
+      entre os ícones (a única fileira de ícones do celular; no cabeçalho do celular o "Lista" não existe).
+   2) catálogo e busca: os resultados ocupam a largura toda (uma coluna de grade; no tablet o painel de
+      filtros não é coluna lateral, é a gaveta que desliza pela esquerda — ver o bloco da gaveta acima,
+      estendido até 900 px); os cartões usam a mesma largura mínima do computador (328 px, a medida em
+      1024) e o botão "Filtros" aparece na barra de ferramentas, ao lado da ordenação.
+   Celular (até 599 px) e computador (901 px ou mais) não são atingidos por este bloco. */
+@media (min-width: 600px) and (max-width: 900px) {
+  /* 1) cabeçalho: logo à esquerda; "Lista" + ☰ à direita, com 8 px entre eles */
+  .header-main { gap: 8px; }
+  .header-main > .header-list { margin-left: auto; }
+  .header-main > .menu-toggle { margin-left: 0; }
+
+  /* 2) catálogo e busca: resultados em largura cheia, cartões com no mínimo 328 px, filtros na gaveta */
+  .listing-layout { grid-template-columns: minmax(0, 1fr); }
+  .cards { grid-template-columns: repeat(auto-fill, minmax(328px, 1fr)); }
+  .filter-mobile { display: inline-flex; }
+  #result-count, #result-count-filtro { margin-right: auto; flex: 0 1 auto; }
+}
+
+/* ================= rodada 4 — acabamentos achados pelo Marcos (14/12/2026) =================
+   F-6 · código de peça em tabela NUNCA quebra: o Miguel e o cliente leem e copiam o código;
+   quebrado em duas linhas parece outro código. Quem cede espaço são as colunas de texto
+   (rótulo "O que é", bitola) e o vão da coluna de ação; o código ocupa a largura que pede.
+   Larguras das colunas em px/%, onde a tabela ainda é tabela (≥ 600 px); abaixo de 600 px as
+   duas viram blocos de uma coluna (320 px) e o código já cabe inteiro.
+   Medidas que definem a conta (fonte do site, 15 px mono = 8,48 px/char; 16 px sans no rótulo):
+     terminais (kit-table): maior código = 14 chars ("0460-215-16141") = 118,7 px + vão 10 +
+       botão "+ Lista" 65,4 + padding 24 = 218 px por coluna de código; rótulo "Bitola do fio"
+       90,7 px e "12-16 AWG" 84 px pedem 104 px (com padding-right 8).
+     referências (ref-table): maior código do site = 20 chars ("ATM13-12PA-12PB-BM03") = 180,8 px
+       (16 px mono peso 600, 9,04 px/char) + padding 24 = 204,8 px → coluna de 236 px (folga 31 px);
+       Marca 120 px ("John Deere" 91,7 px + 24); Copiar 92 px (botão "Copiar" 71,8 px + 12 de
+       padding); "O que é" fica com o que sobra e pode quebrar (é texto: em 549 px sobram 101 px;
+       em 640 px, 168 px, e "Mesmo conector", 126,1 px, não quebra).
+     lista (list-item, ≥ 901 px): maior código 20 chars = 203,4 px em 18 px mono; a coluna do item
+       passa a ter mínimo de 210 px e a observação cede (140–300 px; em 1366/1440 nada muda).
+   A menor tabela em modo tabela tem 549 px (produto em 901–1023 px, coluna da esquerda); com
+   46% do kit-table (spec-table) normalizado e 1ª coluna de 104 px sobram 222,5 px por coluna de
+   código; no ref-table 120 + 236 + 92 deixa 101 px para "O que é" em 549 px e 192 em 640 px. */
+.kit-cel .mono, .ref-table td .mono, .related-row h3, .related-row h3 a, .list-item h3, .sheet-foot .mono { white-space: nowrap; }
+@media (min-width: 600px) {
+  /* terminais: 1ª coluna (bitola, rótulo curto) cede; as duas colunas de código dividem o resto */
+  .kit-table thead th { width: auto; }
+  .kit-table th:first-child, .kit-table td:first-child { width: 104px; padding-right: 8px; }
+  /* referências: Marca 120 px · Código 236 px · Copiar 92 px · "O que é" = o resto */
+  .ref-table thead th { width: auto; }
+  .ref-table thead th:nth-child(1) { width: 120px; }
+  .ref-table thead th:nth-child(2) { width: 236px; }
+  .ref-table thead th:nth-child(4) { width: 92px; }
+}
+@media (min-width: 901px) {
+  /* lista no computador: a coluna do item (1fr) segura o maior código do catálogo sem quebrar —
+     20 caracteres = 203,4 px em 18 px mono (DTM13-12PA-12PB-GR01) — e quem cede é a coluna de
+     observação (texto), que em 901–1135 px ainda ficava em 300 px e espremia o item a 93–184 px.
+     Em 1366/1440 o resultado é idêntico ao de antes (observação 300, item 434/460 px). */
+  body[data-view="lista"] .list-item { grid-template-columns: 96px minmax(210px, 1fr) minmax(140px, 300px); }
+}
+
+/* 14/12 (Carlos, M-1 do Marcos): abaixo de 360 px o código de 18+ caracteres com nowrap empurrava a página 19 px
+   para o lado (rolagem horizontal). Abaixo de 360 volta a quebrar depois do hífen, como era antes da rodada 4. */
+@media (max-width: 359px) {
+  .kit-cel .mono, .ref-table td .mono, .related-row h3, .related-row h3 a, .list-item h3, .sheet-foot .mono { white-space: normal; }
+}

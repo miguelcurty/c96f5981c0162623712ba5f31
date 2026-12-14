@@ -204,15 +204,21 @@
     document.body.classList.remove('modal-open');
     if (ultimoFoco && ultimoFoco.isConnected) { if (celular()) ultimoFoco.focus({ preventScroll: true }); else ultimoFoco.focus(); }
   }
-  // lixeira no topo da lista (celular): pede confirmação embaixo do cabeçalho, sem janela do sistema
-  function confirmaLimpar(abrir) {
-    if (!dialogo) return;
-    var cont = $('.limpar-confirma', dialogo), lx = $('[data-lixeira]', dialogo);
-    if (!cont || !lx) return;
-    var quer = (abrir === undefined) ? !dialogo.classList.contains('limpar-aberta') : !!abrir;
-    dialogo.classList.toggle('limpar-aberta', quer);
+  // lixeira no topo da lista (celular e computador): pede confirmação embaixo do cabeçalho, sem janela do sistema.
+  // `lx` é o botão da lixeira (no diálogo da gaveta ou no topo da página da lista); o painel é o
+  // que o aria-controls dele aponta.
+  function confirmaLimpar(abrir, lx) {
+    if (!lx && dialogo && dialogo.open) lx = $('[data-lixeira]', dialogo);
+    if (!lx) return;
+    var id = lx.getAttribute('aria-controls');
+    var cont = id ? document.getElementById(id) : null;
+    if (!cont) return;
+    var dlg = lx.closest('dialog');
+    var quer = (abrir === undefined) ? !(dlg ? dlg.classList.contains('limpar-aberta') : cont.classList.contains('limpar-aberta')) : !!abrir;
+    cont.classList.toggle('limpar-aberta', quer);
+    if (dlg) dlg.classList.toggle('limpar-aberta', quer);
     lx.setAttribute('aria-expanded', quer ? 'true' : 'false');
-    var alvo = quer ? $('[data-limpar-cancela]', dialogo) : lx;
+    var alvo = quer ? $('[data-limpar-cancela]', cont) : lx;
     if (alvo) alvo.focus({ preventScroll: true });
   }
   function limparTudo() {
@@ -602,6 +608,15 @@
     avisoRecuperar();
     // "Limpar lista" só faz sentido com item na lista
     $$('[data-limpar-lista]').forEach(function (b) { b.hidden = !state.items.length; });
+    // lixeira do topo da página da lista (computador): aparece com item, some com a lista vazia
+    $$('[data-lixeira-lista]').forEach(function (b) {
+      b.hidden = !state.items.length;
+      if (!state.items.length) {
+        var c = document.getElementById(b.getAttribute('aria-controls'));
+        if (c) c.classList.remove('limpar-aberta');
+        b.setAttribute('aria-expanded', 'false');
+      }
+    });
   }
 
   /* ---------------------------------------------------------------- busca */
@@ -615,10 +630,12 @@
 
   function indiceBusca() {
     if (IDX) return IDX;
+    var TE = CAT.te || [];        // dicionário da nomenclatura original da TE (catalogo.js): só busca
     IDX = (window.BUSCA || []).map(function (b) {
       var p = POR[b.p] || {};
       return { p: b.p, s: b.s, d: String(b.d || p.d || '').replace(/^Plug\b/, 'Plugue').replace(/\bBlack\b/, 'Preto'), v: b.v || p.v || 0, e: estiloNorm(p.e), c: corNorm(p.c),
-        se: p.se || '', t: p.t || '', g: p.g || '', bt: p.bt || '', i: p.i || '', ca: b.ca || '', r: p.r || b.r || [] };
+        se: p.se || '', t: p.t || '', g: p.g || '', bt: p.bt || '', i: p.i || '', ca: b.ca || '', r: p.r || b.r || [],
+        en: (p.te || []).map(function (i) { return TE[i] || ''; }).join(' ') };
     });
     return IDX;
   }
@@ -688,42 +705,79 @@
   }
 
   function prepararBusca() {
-    var alvo = $('#sugestoes');
-    var campo = $('#busca');
-    if (!alvo || !campo || !window.ConnectSearch || !window.BUSCA) return;
+    if (!window.ConnectSearch || !window.BUSCA) return;
     var idx = indiceBusca();
-    var tmr;
-    // vindo do botão Busca da barra inferior do celular: o cursor já cai no campo
-    if (/[?&]foco=1/.test(location.search) && !campo.value) campo.focus();
-    // teclado: seta para baixo/cima percorre as sugestões; Esc fecha e volta ao campo
-    campo.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowDown' && !alvo.hidden) { var a = $('a', alvo); if (a) { e.preventDefault(); a.focus(); } }
+    // vindo do botão Busca da barra inferior do celular: o cursor já cai no campo visível
+    if (/[?&]foco=1/.test(location.search)) {
+      var primeiro = $$('.search-area .search-box input[type=search]').filter(function (c) { return c.offsetParent !== null; })[0];
+      if (primeiro && !primeiro.value) primeiro.focus();
+      else if (!primeiro) {
+        // tablet (600–900 px): a busca da linha do título é uma lupa; abre a barra e põe o cursor no campo (F-1 do Marcos)
+        var ts = $('[data-title-search]'), lupa = ts && $('[data-title-search-toggle]', ts), ca = ts && $('.search-box input[type=search]', ts);
+        if (ts && lupa && ca) { ts.classList.add('aberta'); lupa.setAttribute('aria-expanded', 'true'); ca.focus(); }
+      }
+    }
+    // cada campo de busca da página (a faixa do cabeçalho e, no computador/tablet, a busca da
+    // linha do título) tem o seu próprio painel de sugestões (ids diferentes: busca / busca-titulo)
+    $$('.search-area').forEach(function (area) {
+      var campo = $('.search-box input[type=search]', area);
+      var alvo = $('.search-panel', area);
+      if (!campo || !alvo) return;
+      var tmr;
+      // teclado: seta para baixo/cima percorre as sugestões; Esc fecha e volta ao campo
+      campo.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowDown' && !alvo.hidden) { var a = $('a', alvo); if (a) { e.preventDefault(); a.focus(); } }
+      });
+      alvo.addEventListener('keydown', function (e) {
+        var links = $$('a', alvo), i = links.indexOf(document.activeElement);
+        if (e.key === 'ArrowDown') { e.preventDefault(); (links[i + 1] || links[0]).focus(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); if (i <= 0) campo.focus(); else links[i - 1].focus(); }
+        else if (e.key === 'Escape') { alvo.hidden = true; campo.focus(); }
+      });
+      campo.addEventListener('input', function () {
+        clearTimeout(tmr);
+        var q = campo.value.trim();
+        if (q.length < 2) { alvo.hidden = true; campo.setAttribute('aria-expanded', 'false'); return; }
+        tmr = setTimeout(function () {
+          var h = montarSugestoes(q, idx);
+          alvo.innerHTML = h;
+          alvo.hidden = false;
+          campo.setAttribute('aria-expanded', 'true');
+        }, 120);
+      });
+      document.addEventListener('click', function (e) {
+        if (!e.target.closest('.search-area')) { alvo.hidden = true; campo.setAttribute('aria-expanded', 'false'); }
+      });
+      campo.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { alvo.hidden = true; campo.setAttribute('aria-expanded', 'false'); }
+      });
+      area.addEventListener('focusout', function (e) { if (!area.contains(e.relatedTarget)) { alvo.hidden = true; campo.setAttribute('aria-expanded', 'false'); } });
     });
-    alvo.addEventListener('keydown', function (e) {
-      var links = $$('a', alvo), i = links.indexOf(document.activeElement);
-      if (e.key === 'ArrowDown') { e.preventDefault(); (links[i + 1] || links[0]).focus(); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); if (i <= 0) campo.focus(); else links[i - 1].focus(); }
-      else if (e.key === 'Escape') { alvo.hidden = true; campo.focus(); }
+  }
+
+  // Busca da linha do título (reunião 2235): no computador a barra fica sempre aberta (CSS); na faixa
+  // de tablet é só a lupa, que abre a barra inteira no mesmo lugar, já com o cursor pronto.
+  function buscaDoTitulo() {
+    $$('[data-title-search]').forEach(function (ts) {
+      var btn = $('[data-title-search-toggle]', ts), area = $('.search-area', ts);
+      var campo = area && $('.search-box input[type=search]', area), alvo = area && $('.search-panel', area);
+      if (!btn || !area || !campo) return;
+      function aberta() { return ts.classList.contains('aberta'); }
+      function abrir() {
+        ts.classList.add('aberta'); btn.setAttribute('aria-expanded', 'true');
+        campo.focus();                                   // cursor pronto para digitar
+      }
+      function fechar(devolveFoco) {
+        if (!aberta()) return;
+        ts.classList.remove('aberta'); btn.setAttribute('aria-expanded', 'false');
+        if (alvo) alvo.hidden = true;
+        if (devolveFoco) btn.focus();
+      }
+      btn.addEventListener('click', function () { if (aberta()) fechar(true); else abrir(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && aberta()) { e.preventDefault(); fechar(true); } });
+      document.addEventListener('click', function (e) { if (aberta() && !ts.contains(e.target)) fechar(false); });
+      window.addEventListener('resize', function () { if (window.matchMedia && window.matchMedia('(min-width: 901px)').matches) fechar(false); });
     });
-    campo.addEventListener('input', function () {
-      clearTimeout(tmr);
-      var q = campo.value.trim();
-      if (q.length < 2) { alvo.hidden = true; campo.setAttribute('aria-expanded', 'false'); return; }
-      tmr = setTimeout(function () {
-        var h = montarSugestoes(q, idx);
-        alvo.innerHTML = h;
-        alvo.hidden = false;
-        campo.setAttribute('aria-expanded', 'true');
-      }, 120);
-    });
-    document.addEventListener('click', function (e) {
-      if (!e.target.closest('.search-area')) { alvo.hidden = true; campo.setAttribute('aria-expanded', 'false'); }
-    });
-    campo.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { alvo.hidden = true; campo.setAttribute('aria-expanded', 'false'); }
-    });
-    var area = campo.closest('.search-area');
-    if (area) area.addEventListener('focusout', function (e) { if (!area.contains(e.relatedTarget)) { alvo.hidden = true; campo.setAttribute('aria-expanded', 'false'); } });
   }
 
   /* ---------------------------------------------------------------- página de produtos */
@@ -856,7 +910,8 @@
       rodape.innerHTML = '<button type="button" class="btn primary" data-ver-resultados data-fechar-filtros>Ver produtos</button>';
       painel.appendChild(rodape);
     }
-    // celular (até 599 px): o painel desliza pela esquerda, com fundo desfocado e fresta que fecha ao toque (como o menu, mas do outro lado)
+    // celular e tablet (até 900 px): o painel desliza pela esquerda, com fundo desfocado e fresta que fecha ao toque (como o menu, mas do outro lado).
+    // Rodada 3 (reunião 2235): a mesma gaveta vale no tablet; no computador (901 px ou mais) o painel é a coluna lateral.
     var fundoF = $('.filtros-fundo');
     if (painel && !fundoF) {
       fundoF = document.createElement('div'); fundoF.className = 'filtros-fundo'; fundoF.setAttribute('aria-hidden', 'true');
@@ -864,17 +919,18 @@
       fundoF.addEventListener('click', function () { window.__gaveta(false); });
       painel.setAttribute('tabindex', '-1');
     }
+    function gavetaFiltros() { return !!(window.matchMedia && window.matchMedia('(max-width: 900px)').matches); }
     function gaveta(abrir) {
       if (!painel) return;
-      var cel = celular();
+      var gav = gavetaFiltros();
       painel.classList.toggle('open', abrir);
-      if (fundoF) fundoF.classList.toggle('on', abrir && cel);
-      document.body.classList.toggle('filters-lock', abrir && window.matchMedia('(max-width: 900px)').matches);
+      if (fundoF) fundoF.classList.toggle('on', abrir && gav);
+      document.body.classList.toggle('filters-lock', abrir && gav);
       if (botaoFiltros) botaoFiltros.setAttribute('aria-expanded', abrir ? 'true' : 'false');
       if (abrir) {
-        if (cel) painel.focus({ preventScroll: true });   // foco no painel (sem contorno); o Tab segue para o primeiro campo
-        else { var f1 = $('input:not(:disabled)', painel); if (f1 && window.matchMedia('(max-width: 900px)').matches) f1.focus(); }
-      } else if (botaoFiltros) { if (cel) botaoFiltros.focus({ preventScroll: true }); else botaoFiltros.focus(); }
+        if (gav) painel.focus({ preventScroll: true });   // foco no painel (sem contorno); o Tab segue para o primeiro campo
+        // no computador o painel é a coluna lateral: abrir não mexe no foco (como era)
+      } else if (botaoFiltros) { if (gav) botaoFiltros.focus({ preventScroll: true }); else botaoFiltros.focus(); }
     }
     window.__gaveta = gaveta;
     $$('[data-fechar-filtros]').forEach(function (b) { b.addEventListener('click', function () { gaveta(false); var t = $('#titulo-lista') || $('h1'); if (t) t.scrollIntoView({ block: 'start' }); }); });
@@ -938,14 +994,19 @@
   function paginaBusca() {
     var qs = new URLSearchParams(location.search);
     var q = qs.get('q') || '';
-    var campo = $('#busca');
+    // reunião 2235, rodada 2: no computador e no tablet o campo da página de busca é o da linha do título
+    // (a faixa do cabeçalho só existe no celular). Pega o campo desenhado agora; no tablet a barra da
+    // linha do título só é desenhada depois do clique na lupa (aí o próprio campo é o da linha do título).
+    var campos = $$('.search-area .search-box input[type=search]');
+    var campo = campos.filter(function (c) { return c.offsetParent !== null; })[0] ||
+      $('[data-title-search] .search-box input[type=search]') || $('#busca');
     if (campo && q) campo.value = q;
     var idx = indiceBusca();
     if (q) { mostrarResultados(q); }
-    var form = $('.search-box');
+    var form = campo ? campo.form : null;
     if (form) form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var v = $('#busca').value.trim();
+      var v = campo.value.trim();
       var u = new URL(location.href);
       if (v) u.searchParams.set('q', v); else u.searchParams.delete('q');
       history.replaceState(null, '', u);
@@ -1127,8 +1188,15 @@
     $$('[data-copy-pn]').forEach(function (b) {
       b.addEventListener('click', function () {
         var t = b.getAttribute('data-copy-pn');
+        var marcar = function () {
+          toast('Código ' + t + ' copiado.');
+          // aviso "Copiado" colado no botão: no tablet (e no celular) o botão é só o ícone
+          b.classList.add('copiado');
+          clearTimeout(b._tkCopiado);
+          b._tkCopiado = setTimeout(function () { b.classList.remove('copiado'); }, 1800);
+        };
         (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject())
-          .then(function () { toast('Código ' + t + ' copiado.'); })
+          .then(marcar)
           .catch(function () { toast('Copie o código: ' + t); });
       });
     });
@@ -1301,8 +1369,14 @@
     if (t.closest('[data-continuar]')) { fechar(); return; }
     if (t.closest('[data-pular]')) { fechar(); return; }
     // limpar a lista inteira, com confirmação (reunião 1617, ação 7) — vale na lista e na gaveta
-    if (t.closest('[data-lixeira]')) { confirmaLimpar(); return; }
-    if (t.closest('[data-limpar-cancela]')) { confirmaLimpar(false); return; }
+    var lix = t.closest('[data-lixeira]');
+    if (lix) { confirmaLimpar(undefined, lix); return; }
+    var cancela = t.closest('[data-limpar-cancela]');
+    if (cancela) {
+      var contL = cancela.closest('.limpar-confirma');
+      var dono = contL && contL.id ? document.querySelector('[data-lixeira][aria-controls="' + contL.id + '"]') : null;
+      confirmaLimpar(false, dono || undefined); return;
+    }
     if (t.closest('[data-limpar-ok]')) { limparTudo(); return; }
     if (t.closest('[data-limpar-lista]')) {
       if (!state.items.length) { toast('A lista já está vazia.'); return; }
@@ -1817,6 +1891,7 @@
     contadores();
     ligarBotoes();
     prepararBusca();
+    buscaDoTitulo();
     if (VIEW === 'produtos') filtros();
     if (VIEW === 'escolher') escolher();
     if (VIEW === 'busca') paginaBusca();
