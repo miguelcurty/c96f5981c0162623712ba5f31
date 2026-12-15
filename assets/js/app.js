@@ -1362,8 +1362,8 @@
 
   function paginaLista(impressao) {
     lerHash();
-    // planilha do Tiny: só na lista aberta pelo LINK que o cliente manda ao vendedor (#v1=/#v2=). Na lista do próprio cliente o botão não existe.
-    if (/^#v[12]=/.test(location.hash)) $$('[data-planilha]').forEach(function (b) { b.hidden = false; });
+    // planilha do Tiny: função só do vendedor. Aparece apenas no aparelho que foi liberado pelo link do vendedor.
+    mostrarPlanilhaVendedor();
     var hoje = new Date();
     $$('[data-date]').forEach(function (el) {
       el.textContent = hoje.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -1522,7 +1522,9 @@
       window.print();
       return;
     }
-    if (t.closest('[data-planilha]')) { baixarPlanilhaTiny(); return; }
+    if (t.closest('[data-vendedor-abrir]')) { pedirSenhaVendedor(); return; }
+    if (t.closest('[data-vendedor-sair]')) { try { sessionStorage.removeItem('connect-vendedor'); } catch (x) { } mostrarPlanilhaVendedor(); toast('Área do vendedor fechada.'); return; }
+    if (t.closest('[data-planilha]')) { if (!ehVendedor()) { mostrarPlanilhaVendedor(); return; } baixarPlanilhaTiny(); return; }
     var passo = t.closest('[data-passo]');
     if (passo) {
       var i = Number(passo.getAttribute('data-linha'));
@@ -2016,6 +2018,47 @@
   window.CONNECT_VARIANTES = function (q) {
     return (window.ConnectSearch.variantes ? window.ConnectSearch.variantes(VARS, q) : []);
   };
+
+  // ---- área do vendedor: a planilha do Tiny só aparece depois de digitar a senha (vale até fechar a aba) ----
+  // O site guarda só a impressão digital da senha (PBKDF2-SHA256); a senha em si não está no código.
+  var VEND = { sal: 'bc374302ce2785b67f1754de2475d31e', hash: 'b0b9099494d78ad0c65fadb5d6a7c5438dd76e2dc855c3f60f7ac78c3d4c554c', it: 150000 };
+  var vendFalhas = 0;
+  function ehVendedor() { try { return sessionStorage.getItem('connect-vendedor') === VEND.hash; } catch (e) { return false; } }
+  function mostrarPlanilhaVendedor() {
+    var sim = ehVendedor();
+    $$('[data-planilha]').forEach(function (b) { b.hidden = !sim; });
+    $$('[data-vendedor-abrir]').forEach(function (b) { b.hidden = sim; });
+    $$('[data-vendedor-sair]').forEach(function (b) { b.hidden = !sim; });
+  }
+  function hexParaBytes(h) { var o = new Uint8Array(h.length / 2); for (var i = 0; i < o.length; i++) o[i] = parseInt(h.substr(i * 2, 2), 16); return o; }
+  function conferirSenha(s) {
+    if (!window.crypto || !crypto.subtle || !window.TextEncoder) return Promise.resolve(false);
+    return crypto.subtle.importKey('raw', new TextEncoder().encode(s), 'PBKDF2', false, ['deriveBits']).then(function (k) {
+      return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: hexParaBytes(VEND.sal), iterations: VEND.it }, k, 256);
+    }).then(function (buf) {
+      var hex = Array.prototype.map.call(new Uint8Array(buf), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+      return hex === VEND.hash;
+    }).catch(function () { return false; });
+  }
+  function pedirSenhaVendedor() {
+    abrirDialogo('Área do vendedor',
+      '<form id="vend-form" autocomplete="off"><p class="muted">Digite a senha para liberar a planilha do Tiny.</p>' +
+      '<label class="vend-campo"><span class="vend-rot">Senha</span><input type="password" id="vend-senha" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>' +
+      '<p class="vend-erro" id="vend-erro" role="alert" hidden>Senha incorreta.</p>' +
+      '<button class="btn primary full" type="submit">Liberar</button></form>', '');
+    var f = $('#vend-form'), c = $('#vend-senha'), er = $('#vend-erro');
+    if (c) c.focus();
+    if (!f) return;
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = f.querySelector('button[type=submit]'); btn.disabled = true;
+      conferirSenha(c.value).then(function (ok) {
+        if (ok) { try { sessionStorage.setItem('connect-vendedor', VEND.hash); } catch (x) { } fechar(); mostrarPlanilhaVendedor(); toast('Planilha do Tiny liberada.'); return; }
+        vendFalhas++; c.value = ''; er.hidden = false; c.focus();
+        setTimeout(function () { btn.disabled = false; }, Math.min(8000, 700 * vendFalhas));   // espera um pouco maior a cada erro
+      });
+    });
+  }
 
   document.addEventListener('DOMContentLoaded', function () {
     contadores();
