@@ -472,6 +472,8 @@
       return f.join('*');
     }).join(',') + (state.note ? ';' + cod(state.note) : '');
     var base = SITE + '/lista.html';
+    // fora do domínio final (prévia, testes), o link aponta para o próprio site de onde o pedido saiu, senão cairia no servidor antigo (404)
+    try { if (/^https?:/.test(location.protocol) && location.hostname !== new URL(SITE).hostname) base = new URL(BASE + 'lista.html', location.href).href.split('#')[0].split('?')[0]; } catch (e) { }
     if (!/^https?:/.test(location.protocol)) base = new URL('lista.html', location.href).href.split('#')[0].split('?')[0];
     return base + '#v2=' + carga;
   }
