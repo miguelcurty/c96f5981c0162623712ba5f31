@@ -1440,7 +1440,7 @@ details.pasta-grupo .spec-table th, details.pasta-grupo .spec-table td { padding
   .envio-corpo .list-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 6px; order: 0; }
   .envio-corpo .list-fields::before { content: "Seus dados (vão na mensagem)"; grid-column: 1 / -1; font-weight: 700; font-size: 15px; color: var(--color-ink); }
   .envio-corpo .list-fields .field { grid-row: auto; display: block; }
-  .envio-corpo .list-fields .field:nth-child(1), .envio-corpo .list-fields .field:nth-child(2), .envio-corpo .list-fields .wide { grid-column: 1 / -1; }
+  .envio-corpo .list-fields .field:nth-child(1), .envio-corpo .list-fields .field:nth-child(2), .envio-corpo .list-fields .field:nth-child(3), .envio-corpo .list-fields .wide { grid-column: 1 / -1; }
   .envio-corpo .list-fields textarea { min-height: 72px; height: 72px; }
   .envio-corpo .summary { position: static; border: 0; padding: 14px 0 0; margin: 0; box-shadow: none; background: transparent; }
   .envio-corpo .summary h2 { font-size: 19px; }
@@ -1464,3 +1464,43 @@ details.pasta-grupo .spec-table th, details.pasta-grupo .spec-table td { padding
 
 /* campos obrigatórios (Nome e E-mail, para pedir por e-mail): asterisco vermelho */
 .req { color: #c62828; font-weight: 700; margin-left: 2px; }
+
+/* campos do cliente no computador: 6 colunas — Nome, E-mail e Telefone (2 cada) / Empresa e Cidade (3 cada) / Observação na largura toda */
+@media (min-width: 901px) {
+  body[data-view="lista"] .list-fields { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  body[data-view="lista"] .list-fields .field { grid-column: span 2; }
+  body[data-view="lista"] .list-fields .field:nth-child(4), body[data-view="lista"] .list-fields .field:nth-child(5) { grid-column: span 3; }
+  body[data-view="lista"] .list-fields .wide { grid-column: 1 / -1; }
+}
+@media (min-width: 1200px) {
+  body[data-view="lista"] .list-fields { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+/* pedido do vendedor: dados do cliente (tela, impressão e PDF) */
+.pedido-cliente { margin: 4px 0 18px; padding: 14px 16px; border: 1px solid var(--color-line); border-radius: 8px; background: #fff; break-inside: avoid; }
+.pedido-cliente[hidden] { display: none; }
+.pedido-cliente h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--color-muted, #5b6675); margin: 0 0 10px; font-weight: 700; }
+.pedido-cliente dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 24px; margin: 0; }
+.pedido-cliente dt { font-size: 12px; color: var(--color-muted, #5b6675); }
+.pedido-cliente dd { margin: 2px 0 0; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+@media print { .pedido-cliente { border: 1px solid #999; border-radius: 0; padding: 4mm 5mm; margin: 0 0 6mm; } .pedido-cliente h2 { font-size: 9pt; } .pedido-cliente dt { font-size: 9pt; } .pedido-cliente dd { font-size: 11pt; } }
+
+/* pedido do vendedor no celular: barra de ações arrumada (Baixar em largura total; Imprimir e PDF lado a lado) */
+@media (max-width: 599px) {
+  body[data-pedido][data-view] .print-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: auto; max-width: none; margin: 14px 16px 0; padding: 0; }
+  body[data-pedido][data-view] .print-bar .btn { width: 100%; justify-content: center; min-height: 48px; margin: 0; padding-inline: 8px; white-space: nowrap; }
+  body[data-pedido][data-view] .print-bar [data-planilha] { grid-column: 1 / -1; order: -1; }
+  body[data-pedido][data-view] .print-bar [data-dica-pdf] { grid-column: 1 / -1; }
+  body[data-pedido][data-view] .print-page { margin-top: 14px; }
+}
+
+/* janela da senha do vendedor */
+.vend-campo { display: grid; gap: 6px; margin: 14px 0 6px; }
+.vend-rot { font-weight: 600; font-size: 14px; }
+.vend-campo input { min-height: 48px; padding: 0 14px; border: 1.5px solid var(--color-line); border-radius: 10px; font: inherit; font-size: 17px; }
+.vend-campo input:focus { outline: 2px solid var(--color-accent-2); outline-offset: 1px; }
+.vend-erro { color: #b3261e; font-weight: 600; margin: 6px 0 12px; }
+#vend-form .btn { margin-top: 10px; }
+
+.nowrap { white-space: nowrap; }
+@media (min-width: 600px) and (max-width: 900px) { body[data-view="lista"] .list-fields .field:nth-child(5) { grid-column: 1 / -1; } }

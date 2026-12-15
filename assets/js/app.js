@@ -38,13 +38,13 @@
   function urlAbsoluta(it) { return SITE + '/produto/' + it.s + '.html'; }
 
   /* ---------------------------------------------------------------- estado */
-  var state = { items: [], name: '', email: '', company: '', city: '', note: '' };
+  var state = { items: [], name: '', email: '', phone: '', company: '', city: '', note: '' };
   var storageOK = true;
   var PEDIDO = document.body.hasAttribute('data-pedido');   // página do vendedor: lê só o link, nunca a lista nem o armazenamento do cliente
   try {
     if (PEDIDO) throw new Error('somente leitura');
     var salvo = JSON.parse(localStorage.getItem(CHAVE) || 'null');
-    if (salvo) { state = Object.assign(state, salvo); ['name', 'company', 'city'].forEach(function (k) { state[k] = String(state[k] == null ? '' : state[k]).slice(0, 120); }); state.email = String(state.email == null ? '' : state.email).slice(0, 160); state.note = String(state.note == null ? '' : state.note).slice(0, 600); }
+    if (salvo) { state = Object.assign(state, salvo); ['name', 'company', 'city'].forEach(function (k) { state[k] = String(state[k] == null ? '' : state[k]).slice(0, 120); }); state.phone = String(state.phone == null ? '' : state.phone).slice(0, 30); state.email = String(state.email == null ? '' : state.email).slice(0, 160); state.note = String(state.note == null ? '' : state.note).slice(0, 600); }
   } catch (e) { storageOK = PEDIDO; }   // na página do vendedor não há armazenamento de propósito: não é falha
   state.items = limpar(state.items);
 
@@ -229,7 +229,7 @@
   function limparTudo() {
     state.items = []; state.note = '';
     salvar(); redesenharListas();
-    try { if (/^#v[12]=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); } catch (err) { }
+    try { if (/^#v[123]=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); } catch (err) { }
     if (dialogo && dialogo.open) { mostrarGaveta(); }
     toast('Lista limpa.');
   }
@@ -255,7 +255,12 @@
     var total = state.items.length;
     if (box && total) box.innerHTML = state.items.map(linhaPedido).join('');
     $$('[data-totals]').forEach(function (el) { el.textContent = total + (total === 1 ? ' código no pedido' : ' códigos no pedido'); });
-    $$('[data-print-meta]').forEach(function (el) { el.textContent = state.note ? 'Observação: ' + state.note : ''; });
+    $$('[data-print-meta]').forEach(function (el) { el.textContent = state.note ? 'Observação geral: ' + state.note : ''; });
+    var linhas = [['Nome', state.name], ['E-mail', state.email], ['Telefone', state.phone], ['Empresa', state.company], ['Cidade', state.city]].filter(function (p) { return p[1]; });
+    $$('[data-pedido-cliente]').forEach(function (sec) {
+      sec.hidden = !linhas.length;
+      var dl = $('dl', sec); if (dl) dl.innerHTML = linhas.map(function (p) { return '<div><dt>' + p[0] + '</dt><dd>' + esc(p[1]) + '</dd></div>'; }).join('');
+    });
     $$('[data-planilha]').forEach(function (b) { b.disabled = !total; });
   }
 
@@ -497,12 +502,16 @@
       if (k || x.note) f.push(k);
       if (x.note) f.push(cod(x.note));
       return f.join('*');
-    }).join(',') + (state.note ? ';' + cod(state.note) : '');
+    }).join(',');
+    // v3: itens;observação;nome;e-mail;telefone;empresa;cidade (campos vazios ficam vazios). O vendedor recebe os dados no pedido.
+    var cli = [state.note, state.name, state.email, state.phone, state.company, state.city].map(function (v) { return v ? cod(v) : ''; });
+    while (cli.length && !cli[cli.length - 1]) cli.pop();
+    carga += cli.length ? ';' + cli.join(';') : '';
     var base = SITE + '/pedido.html';
     // fora do domínio final (prévia, testes), o link aponta para o próprio site de onde o pedido saiu, senão cairia no servidor antigo (404)
     try { if (/^https?:/.test(location.protocol) && location.hostname !== new URL(SITE).hostname) base = new URL(BASE + 'pedido.html', location.href).href.split('#')[0].split('?')[0]; } catch (e) { }
     if (!/^https?:/.test(location.protocol)) base = new URL('pedido.html', location.href).href.split('#')[0].split('?')[0];
-    return base + '#v2=' + carga;
+    return base + '#v3=' + carga;
   }
   function mensagem() {
     // mensagem curta (reunião 1617, ação 9): saudação com o total + link do pedido. Observações (geral e
@@ -510,7 +519,7 @@
     var n = state.items.length;
     var L = ['Olá, Connect Import. Gostaria de solicitar um orçamento destes ' + n +
       (n === 1 ? ' item:' : ' itens:'), linkLista()];
-    var quem = [state.name && 'Nome: ' + state.name, state.email && 'E-mail: ' + state.email,
+    var quem = [state.name && 'Nome: ' + state.name, state.email && 'E-mail: ' + state.email, state.phone && 'Telefone: ' + state.phone,
       state.company && 'Empresa: ' + state.company,
       state.city && 'Cidade: ' + state.city].filter(Boolean);
     if (quem.length) L.push('', quem.join(' · '));
@@ -553,29 +562,30 @@
     for (var i = 0; i < base.length; i++) { h ^= base.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     return String(900000 + (h % 100000));
   }
+  function telDigitos(t) { return String(t || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, ''); }
   var COLUNAS_TINY = [
     { titulo: 'ID', valor: vazioTiny },
     { titulo: 'Número do pedido', valor: function (p, x, o) { return o.numero; } },
     { titulo: 'Data', valor: function (p, x, o) { return o.data; } },
     { titulo: 'Data prevista', valor: vazioTiny },
     { titulo: 'ID contato', valor: vazioTiny },
-    { titulo: 'Nome do contato*', valor: function (p, x, o) { return 'Cliente do site - pedido ' + o.numero; } },
+    { titulo: 'Nome do contato*', valor: function (p, x, o) { return state.name || ('Cliente do site - pedido ' + o.numero); } },
     { titulo: 'Tipo de Pessoa', valor: vazioTiny },
     { titulo: 'CPF/CNPJ', valor: vazioTiny },
     { titulo: 'RG/IE', valor: vazioTiny },
     { titulo: 'CEP', valor: vazioTiny },
-    { titulo: 'Município', valor: vazioTiny },
+    { titulo: 'Município', valor: function () { return state.city; } },
     { titulo: 'UF', valor: vazioTiny },
     { titulo: 'Endereço', valor: vazioTiny },
     { titulo: 'Endereço Nro', valor: vazioTiny },
     { titulo: 'Complemento', valor: vazioTiny },
     { titulo: 'Bairro', valor: vazioTiny },
-    { titulo: 'Fone', valor: vazioTiny },
-    { titulo: 'Celular', valor: vazioTiny },
-    { titulo: 'e-mail', valor: vazioTiny },
+    { titulo: 'Fone', valor: function () { return telDigitos(state.phone).length === 11 ? '' : state.phone; } },
+    { titulo: 'Celular', valor: function () { return telDigitos(state.phone).length === 11 ? state.phone : ''; } },
+    { titulo: 'e-mail', valor: function () { return state.email; } },
     { titulo: 'Desconto pedido (% ou valor)', valor: vazioTiny },
     { titulo: 'Frete', valor: vazioTiny },
-    { titulo: 'Observações', valor: vazioTiny },
+    { titulo: 'Observações', valor: function () { return [state.company && 'Empresa: ' + state.company, state.note && 'Obs.: ' + state.note].filter(Boolean).join(' | '); } },
     { titulo: 'Situação', valor: function () { return 'Em aberto'; } },
     { titulo: 'ID produto', valor: vazioTiny },
     { titulo: 'Descrição', valor: function (p) { return 'DEUTSCH ' + p.p + ' - ' + p.d; } },
@@ -627,6 +637,77 @@
     } catch (err) { toast('Não foi possível gerar a planilha neste navegador.'); }
   }
 
+  // ---- Tiny: o download pede a senha do vendedor (só a impressão digital PBKDF2 fica no site; a senha não) ----
+  // Até 3 erros seguidos; depois espera 1 min, 2, 4, 8... (máx. 60 min). O contador fica salvo no aparelho (não zera ao recarregar).
+  var VEND = { sal: 'e6b37c1a2f1600efdca204c7618ae135', hash: 'c3e2d622f215f1d4c1d5b554eb3dde5a09fddad0e86e0b53bf4fb8117b7def48', it: 150000 };
+  var CHAVE_TENT = 'connect-tent';
+  function lerTent() { try { var o = JSON.parse(localStorage.getItem(CHAVE_TENT) || 'null'); if (o && typeof o.f === 'number') return o; } catch (e) { } return { f: 0, r: 0, ate: 0, ult: 0 }; }
+  function gravarTent(o) { try { localStorage.setItem(CHAVE_TENT, JSON.stringify(o)); } catch (e) { } }
+  function ehVendedor() { try { return sessionStorage.getItem('connect-vendedor') === VEND.hash; } catch (e) { return false; } }
+  function hexParaBytes(h) { var o = new Uint8Array(h.length / 2); for (var i = 0; i < o.length; i++) o[i] = parseInt(h.substr(i * 2, 2), 16); return o; }
+  function conferirSenha(s) {
+    if (!window.crypto || !crypto.subtle || !window.TextEncoder) return Promise.resolve(false);
+    return crypto.subtle.importKey('raw', new TextEncoder().encode(s), 'PBKDF2', false, ['deriveBits']).then(function (k) {
+      return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: hexParaBytes(VEND.sal), iterations: VEND.it }, k, 256);
+    }).then(function (buf) {
+      var hex = Array.prototype.map.call(new Uint8Array(buf), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+      return hex === VEND.hash;
+    }).catch(function () { return false; });
+  }
+  function textoEspera(ms) { var s = Math.ceil(ms / 1000); return s >= 60 ? Math.ceil(s / 60) + ' min' : s + ' s'; }
+  function pedirSenhaVendedor(aoLiberar) {
+    abrirDialogo('Baixar pedido de venda',
+      '<form id="vend-form" autocomplete="off"><p class="muted">Digite a senha do vendedor para baixar o pedido de venda do Tiny.</p>' +
+      '<label class="vend-campo"><span class="vend-rot">Senha</span><input type="password" id="vend-senha" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>' +
+      '<p class="vend-erro" id="vend-erro" role="alert" hidden></p>' +
+      '<button class="btn primary full" type="submit">Liberar download</button></form>', '');
+    var f = $('#vend-form'), c = $('#vend-senha'), er = $('#vend-erro');
+    if (!f) return;
+    var btn = f.querySelector('button[type=submit]'), tm = null;
+    function atualizarBloqueio() {
+      var t = lerTent(), resta = t.ate - Date.now();
+      if (resta > 0) {
+        btn.disabled = true; c.disabled = true; er.hidden = false;
+        er.textContent = 'Muitas tentativas. Tente de novo em ' + textoEspera(resta) + '.';
+        clearTimeout(tm); tm = setTimeout(atualizarBloqueio, 1000);
+      } else {
+        clearTimeout(tm); btn.disabled = false; c.disabled = false;
+        if (t.ate) { t.ate = 0; gravarTent(t); er.hidden = true; }
+      }
+    }
+    atualizarBloqueio();
+    if (!c.disabled) c.focus();
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var t = lerTent();
+      if (t.ate > Date.now()) { atualizarBloqueio(); return; }
+      if (Date.now() - t.ult > 86400000) { t.f = 0; t.r = 0; }   // passou 1 dia sem erro: recomeça
+      btn.disabled = true;
+      conferirSenha(c.value).then(function (ok) {
+        c.value = '';
+        if (ok) {
+          gravarTent({ f: 0, r: 0, ate: 0, ult: 0 });
+          try { sessionStorage.setItem('connect-vendedor', VEND.hash); } catch (x) { }
+          fechar(); if (aoLiberar) aoLiberar();
+          return;
+        }
+        t.f++; t.ult = Date.now();
+        if (t.f >= 3) {
+          t.r++; t.f = 0;
+          t.ate = Date.now() + Math.min(60, Math.pow(2, t.r - 1)) * 60000;   // 1, 2, 4, 8... min
+          gravarTent(t); atualizarBloqueio(); return;
+        }
+        gravarTent(t);
+        er.hidden = false; er.textContent = 'Senha incorreta. Restam ' + (3 - t.f) + (3 - t.f === 1 ? ' tentativa.' : ' tentativas.');
+        btn.disabled = false; c.focus();
+      });
+    });
+  }
+  function baixarComSenha() {
+    if (ehVendedor()) { baixarPlanilhaTiny(); return; }
+    pedirSenhaVendedor(baixarPlanilhaTiny);
+  }
+
   function redesenharListas() {
     var comNota = VIEW === 'lista';   // observação do item só na tela de revisar e enviar
     var html = state.items.length ? state.items.map(function (x, i) { return linhaHtml(x, i, comNota); }).join('') : vazioHtml();
@@ -639,7 +720,7 @@
     if (!state.items.length) limparPlanoBEmail();
     $$('[data-message]').forEach(function (el) { el.textContent = mensagem(); });
     $$('[data-print-meta]').forEach(function (el) {
-      el.textContent = [state.name && 'Nome: ' + state.name, state.email && 'E-mail: ' + state.email,
+      el.textContent = [state.name && 'Nome: ' + state.name, state.email && 'E-mail: ' + state.email, state.phone && 'Telefone: ' + state.phone,
         state.company && 'Empresa: ' + state.company,
         state.city && 'Cidade: ' + state.city, state.note && 'Observação: ' + state.note].filter(Boolean).join(' · ');
     });
@@ -1270,16 +1351,25 @@
   /* ---------------------------------------------------------------- lista / impressão */
   function lerHash() {
     var tipo = location.hash.slice(0, 4);
-    if ((tipo !== '#v1=' && tipo !== '#v2=') || location.hash.length > 20000) return false;
+    if ((tipo !== '#v1=' && tipo !== '#v2=' && tipo !== '#v3=') || location.hash.length > 20000) return false;
     try {
-      var o = tipo === '#v1=' ? JSON.parse(decodeURIComponent(location.hash.slice(4))) : lerV2(location.hash.slice(4));
+      var o = tipo === '#v1=' ? JSON.parse(decodeURIComponent(location.hash.slice(4))) : tipo === '#v3=' ? lerV3(location.hash.slice(4)) : lerV2(location.hash.slice(4));
       var itens = limpar(o && o.items);
       if (!itens.length) return false;
       state.items = itens;
       state.note = String((o && o.note) || '').slice(0, 600);
+      if (o && o.cli) { state.name = o.cli.name; state.email = o.cli.email; state.phone = o.cli.phone; state.company = o.cli.company; state.city = o.cli.city; }
       salvar();
       return true;
     } catch (e) { return false; }
+  }
+
+  function lerV3(h) {
+    var partes = h.split(';'), dec = function (t) { try { return decodeURIComponent(t || ''); } catch (e) { return ''; } };
+    var o = lerV2(partes[0]);   // itens (a observação geral vem no campo 1)
+    o.note = dec(partes[1]);
+    o.cli = { name: dec(partes[2]).slice(0, 120), email: dec(partes[3]).slice(0, 160), phone: dec(partes[4]).slice(0, 30), company: dec(partes[5]).slice(0, 120), city: dec(partes[6]).slice(0, 120) };
+    return o;
   }
 
   function lerV2(h) {
@@ -1467,7 +1557,7 @@
     $$('[data-date]').forEach(function (el) {
       el.textContent = hoje.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
     });
-    if (/^#v[12]=/.test(location.hash)) $$('a[href*="lista-impressao"]').forEach(function (lk) { lk.href = lk.getAttribute('href').split('#')[0] + location.hash; });
+    if (/^#v[123]=/.test(location.hash)) $$('a[href*="lista-impressao"]').forEach(function (lk) { lk.href = lk.getAttribute('href').split('#')[0] + location.hash; });
     $$('[data-customer]').forEach(function (el) {
       el.value = state[el.getAttribute('data-customer')] || '';
       el.addEventListener('input', function () {
@@ -1621,7 +1711,7 @@
       window.print();
       return;
     }
-    if (t.closest('[data-planilha]')) { baixarPlanilhaTiny(); return; }
+    if (t.closest('[data-planilha]')) { baixarComSenha(); return; }
     var passo = t.closest('[data-passo]');
     if (passo) {
       var i = Number(passo.getAttribute('data-linha'));
@@ -2135,7 +2225,7 @@
     if (VIEW === 'busca') paginaBusca();
     if (VIEW === 'produto') paginaProduto();
     if (VIEW === 'lista') paginaLista(false);
-    if (PEDIDO) paginaPedido();
+    if (PEDIDO) { paginaPedido(); window.addEventListener('hashchange', function () { location.reload(); }); }
     else if (VIEW === 'impressao') paginaLista(true);
     desenharCotas();
     menus();
