@@ -1362,6 +1362,8 @@
 
   function paginaLista(impressao) {
     lerHash();
+    // teste da planilha do Tiny: o botão só aparece com ?tiny=1 no endereço (cliente comum não vê)
+    if (/[?&]tiny=1(&|$)/.test(location.search)) $$('[data-planilha]').forEach(function (b) { b.hidden = false; });
     var hoje = new Date();
     $$('[data-date]').forEach(function (el) {
       el.textContent = hoje.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
