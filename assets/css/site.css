@@ -1515,3 +1515,12 @@ details.pasta-grupo .spec-table th, details.pasta-grupo .spec-table td { padding
   .envio-rodape [data-channels] .btn svg { width: 20px; height: 20px; flex: none; }
   .envio-corpo { padding-bottom: 16px; }
 }
+
+/* páginas de série no celular (até 599 px): título, FOTOS, depois texto, especificações e botão (antes as fotos ficavam abaixo de tudo) */
+@media (max-width: 599px) {
+  .series-hero:not(.series-hero--sem-foto) { display: flex; flex-direction: column; gap: 0; }
+  .series-hero:not(.series-hero--sem-foto) > .series-header { order: 1; }
+  .series-hero:not(.series-hero--sem-foto) > .sheet { order: 2; margin-top: 18px; margin-bottom: 4px; }
+  .series-hero:not(.series-hero--sem-foto) > div { order: 3; margin-top: 8px; }
+  .series-hero:not(.series-hero--sem-foto) > div > .lead { margin-top: 12px; }
+}
