@@ -1362,8 +1362,8 @@
 
   function paginaLista(impressao) {
     lerHash();
-    // teste da planilha do Tiny: o botão só aparece com ?tiny=1 no endereço (cliente comum não vê)
-    if (/[?&]tiny=1(&|$)/.test(location.search)) $$('[data-planilha]').forEach(function (b) { b.hidden = false; });
+    // planilha do Tiny: só na lista aberta pelo LINK que o cliente manda ao vendedor (#v1=/#v2=). Na lista do próprio cliente o botão não existe.
+    if (/^#v[12]=/.test(location.hash)) $$('[data-planilha]').forEach(function (b) { b.hidden = false; });
     var hoje = new Date();
     $$('[data-date]').forEach(function (el) {
       el.textContent = hoje.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
