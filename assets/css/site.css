@@ -1383,3 +1383,84 @@ details.pasta-grupo .spec-table th, details.pasta-grupo .spec-table td { padding
 /* pedido do vendedor (pedido.html): linha só de leitura */
 .pedido-item .pedido-qtd { margin: 8px 0 0; font-size: 16px; }
 .print-bar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+
+/* ================= lista no celular (até 599 px): itens compactos, barra fixa "Enviar pedido" e folha de baixo com dados + envio =================
+   Computador e tablet: nada disso aparece; os elementos ficam onde sempre estiveram. */
+.envio-barra, .envio-fundo, .envio-sheet, .list-item .ic-m { display: none; }
+@media (max-width: 599px) {
+  /* itens: foto pequena, código e descrição, quantidade + ícones na mesma linha (antes ~250 px por item, agora ~130) */
+  body[data-view="lista"] .list-item { grid-template-columns: 56px minmax(0, 1fr); gap: 4px 12px; padding: 14px 0; align-items: start; }
+  body[data-view="lista"] .list-item .related-thumb, body[data-view="lista"] .list-item .thumb-empty { width: 56px; height: 48px; }
+  body[data-view="lista"] .list-item h3 { font-size: 16px; }
+  body[data-view="lista"] .list-item p { margin-top: 2px; font-size: 14px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  body[data-view="lista"] .list-item .item-notice { -webkit-line-clamp: 1; }
+  body[data-view="lista"] .list-item .row { margin-top: 8px; gap: 6px; flex-wrap: nowrap; align-items: center; }
+  body[data-view="lista"] .list-item .quantity { height: 44px; max-width: 132px; min-width: 96px; flex: 0 1 132px; }
+  body[data-view="lista"] .list-item .row .btn { min-width: 44px; width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 12px; justify-content: center; gap: 0; flex: none; }
+  body[data-view="lista"] .list-item .row .btn:last-child { margin-left: auto; }
+  body[data-view="lista"] .list-item .ic-m { display: block; width: 22px; height: 22px; }
+  body[data-view="lista"] .list-item .rm-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  body[data-view="lista"] .list-item .row .nota-toggle[aria-expanded="true"] { background: var(--color-surface); color: var(--color-accent-2); }
+  body[data-view="lista"] .list-item .row .btn:active { transform: scale(.92); }
+  /* observação do item: escondida até tocar no lápis (ou já aberta se o item tem observação) */
+  body[data-view="lista"] .list-item .item-note { grid-column: 1 / -1; margin-top: 6px; display: none; }
+  body[data-view="lista"] .list-item.nota-aberta .item-note { display: block; animation: nota-entra .22s ease both; }
+  body[data-view="lista"] .list-item .item-note label { font-size: 13px; }
+  body[data-view="lista"] .limpar-linha { display: none; }
+  body[data-view="lista"] .list-page { padding-bottom: 150px; }
+
+  /* barra fixa: sempre à vista, logo acima da barra de baixo do site */
+  .envio-barra { display: flex; position: fixed; left: 12px; right: 12px; bottom: calc(var(--envio-b, 72px) + 10px); z-index: 70; align-items: center; gap: 10px;
+    min-height: 54px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--color-accent-2); color: #fff; font: 700 17px/1 inherit; box-shadow: 0 10px 26px rgba(14, 22, 32, .28);
+    animation: envio-barra-entra .35s cubic-bezier(.22, .8, .3, 1) both; -webkit-tap-highlight-color: transparent; transition: transform .12s ease; }
+  .envio-barra[hidden] { display: none; }
+  .envio-barra:active { transform: scale(.98); }
+  .envio-t { flex: 1; text-align: left; }
+  .envio-n { font-weight: 600; font-size: 14px; background: rgba(255, 255, 255, .22); padding: 5px 11px; border-radius: 999px; }
+  .envio-barra svg { width: 22px; height: 22px; flex: none; }
+  .mobile-bar.bb-aberta ~ .envio-barra, html.envio-aberto .envio-barra, html.gaveta-aberta .envio-barra, html.gaveta-aberta .envio-sheet { display: none; }
+  body:has(dialog[open]) .envio-barra { display: none; }
+
+  /* folha de baixo */
+  .envio-fundo { display: block; position: fixed; inset: 0; z-index: 210; background: rgba(14, 22, 32, .42); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    opacity: 0; visibility: hidden; transition: opacity .26s ease, visibility 0s linear .26s; }
+  .envio-fundo.on { opacity: 1; visibility: visible; transition: opacity .26s ease, visibility 0s; }
+  .envio-sheet { display: flex; flex-direction: column; position: fixed; left: 0; right: 0; bottom: 0; z-index: 211; max-height: 90dvh; background: #fff; border-radius: 20px 20px 0 0;
+    box-shadow: 0 -12px 36px rgba(14, 22, 32, .25); transform: translateY(100%); visibility: hidden; overscroll-behavior: contain;
+    transition: transform .26s cubic-bezier(.4, 0, 1, 1), visibility 0s linear .26s; }
+  .envio-sheet.on { transform: none; visibility: visible; transition: transform .34s cubic-bezier(.22, .8, .3, 1), visibility 0s; }
+  .envio-sheet:focus { outline: none; }
+  html.envio-aberto { overflow: hidden; }
+  .envio-alca { flex: none; width: 40px; height: 4px; border-radius: 999px; background: #cfd6de; margin: 8px auto 0; }
+  .envio-topo { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 4px 20px; border-bottom: 1px solid var(--color-line); }
+  .envio-topo strong { font-size: 19px; }
+  .envio-x { width: 48px; height: 48px; border: 0; background: transparent; display: inline-flex; align-items: center; justify-content: center; color: var(--color-ink); }
+  .envio-x svg { width: 24px; height: 24px; }
+  .envio-corpo { flex: 1; overflow-y: auto; padding: 4px 20px calc(24px + env(safe-area-inset-bottom)); -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .envio-corpo .list-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 6px; order: 0; }
+  .envio-corpo .list-fields::before { content: "Seus dados (vão na mensagem)"; grid-column: 1 / -1; font-weight: 700; font-size: 15px; color: var(--color-ink); }
+  .envio-corpo .list-fields .field { grid-row: auto; display: block; }
+  .envio-corpo .list-fields .field:nth-child(1), .envio-corpo .list-fields .field:nth-child(2), .envio-corpo .list-fields .wide { grid-column: 1 / -1; }
+  .envio-corpo .list-fields textarea { min-height: 72px; height: 72px; }
+  .envio-corpo .summary { position: static; border: 0; padding: 14px 0 0; margin: 0; box-shadow: none; background: transparent; }
+  .envio-corpo .summary h2 { font-size: 19px; }
+  .envio-sheet.on .envio-corpo > * { animation: envio-conteudo .4s cubic-bezier(.22, .8, .3, 1) .08s both; }
+  .envio-sheet.on .envio-corpo > :nth-child(2) { animation-delay: .14s; }
+}
+@keyframes envio-barra-entra { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes envio-conteudo { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes nota-entra { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (max-width: 599px) and (prefers-reduced-motion: reduce) {
+  .envio-barra, .envio-fundo, .envio-sheet, .envio-sheet.on .envio-corpo > *, .list-item.nota-aberta .item-note, .envio-barra:active { animation: none !important; transition: none !important; }
+}
+@media print { .envio-barra, .envio-fundo, .envio-sheet { display: none !important; } }
+
+@media (max-width: 359px) {
+  body[data-view="lista"] .list-item .row { gap: 4px; }
+  body[data-view="lista"] .list-item .row .btn { min-width: 40px; width: 40px; height: 40px; min-height: 40px; }
+  body[data-view="lista"] .list-item .quantity { height: 40px; }
+  body[data-view="lista"] .list-item .quantity button { width: 32px; }
+}
+
+/* campos obrigatórios (Nome e E-mail, para pedir por e-mail): asterisco vermelho */
+.req { color: #c62828; font-weight: 700; margin-left: 2px; }

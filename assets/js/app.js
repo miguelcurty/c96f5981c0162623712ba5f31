@@ -264,7 +264,7 @@
     if (!p) return '';
     var img = p.i ? '<img class="related-thumb" src="' + foto(p, 1, 480) + '" width="480" height="360" alt="' +
       esc(p.d) + '" loading="lazy">' : '<span class="thumb-empty" aria-hidden="true"></span>';
-    return '<article class="list-item" data-line="' + i + '">' + img +
+    return '<article class="list-item' + (comNota && x.note ? ' nota-aberta' : '') + '" data-line="' + i + '">' + img +
       '<div><h3><a class="mono" translate="no" href="' + urlProduto(p) + '">' + esc(p.p) + '</a></h3>' +
       '<p>' + esc(p.d) + '</p>' +
       (x.kitOf ? '<p class="small">Relacionado a <span class="mono">' + esc(x.kitOf) + '</span></p>' : '') +
@@ -273,7 +273,8 @@
       '<input type="number" inputmode="numeric" min="' + (ehEstampado(p.p) ? PACOTE_ESTAMPADO : 1) + '" max="99999" step="' +
       (ehEstampado(p.p) ? PACOTE_ESTAMPADO : 1) + '" value="' + x.qty + '" data-qtd="' + i + '" aria-label="Quantidade de ' + esc(p.p) + '">' +
       '<button type="button" data-passo="1" data-linha="' + i + '" aria-label="Aumentar ' + esc(p.p) + '">+</button></div>' +
-      '<button class="btn quiet" type="button" data-remover="' + i + '">Remover</button></div>' +
+      (comNota ? '<button class="btn quiet nota-toggle" type="button" data-nota-toggle="' + i + '" aria-expanded="' + (x.note ? 'true' : 'false') + '" aria-label="Observação do item ' + esc(p.p) + '"><svg class="ic-m" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16v4zM14 6l4 4"/></svg><span class="rm-t">Observação</span></button>' : '') +
+      '<button class="btn quiet" type="button" data-remover="' + i + '" aria-label="Remover ' + esc(p.p) + '"><svg class="ic-m" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h6a1.5 1.5 0 0 0 1.5-1.5L17.5 7M10 11v6M14 11v6"/></svg><span class="rm-t">Remover</span></button></div>' +
       (ehEstampado(p.p) ? '<p class="item-notice">Terminal estampado: vendido em pacotes de 20.</p>' : '') +
       '<p class="print-url" hidden>' + esc(urlAbsoluta(p)) + '</p>' +
       (x.note ? '<p class="print-item-note" hidden>Observação: ' + esc(x.note) + '</p>' : '') +
@@ -643,6 +644,7 @@
         state.city && 'Cidade: ' + state.city, state.note && 'Observação: ' + state.note].filter(Boolean).join(' · ');
     });
     avisoRecuperar();
+    if (typeof atualizarBarraEnvio === 'function') atualizarBarraEnvio();
     // "Limpar lista" só faz sentido com item na lista
     $$('[data-limpar-lista]').forEach(function (b) { b.hidden = !state.items.length; });
     // lixeira do topo da página da lista (computador): aparece com item, some com a lista vazia
@@ -1388,8 +1390,79 @@
     esperaEmail = encerrar;
   }
 
+
+  /* ---------------------------------------------------------------- lista no celular: barra "Enviar pedido" + folha de baixo para dados e envio */
+  // Até 599 px os dados do cliente e os botões de enviar saem do fim da página e vão para uma folha que sobe de baixo,
+  // aberta por uma barra fixa. No computador e no tablet os elementos ficam onde sempre estiveram.
+  var envioBarra = null, envioSheet = null, envioFundo = null, envioCorpo = null, envioMarcas = null;
+  function medirBarraBaixo() {
+    var mb = $('.mobile-bar');
+    if (mb && mb.offsetHeight) document.documentElement.style.setProperty('--envio-b', mb.offsetHeight + 'px');
+  }
+  function atualizarBarraEnvio() {
+    if (!envioBarra) return;
+    medirBarraBaixo();
+    var n = state.items.length;
+    envioBarra.hidden = !n;
+    var c = envioBarra.querySelector('[data-envio-n]');
+    if (c) c.textContent = n + (n === 1 ? ' item' : ' itens');
+    document.documentElement.classList.toggle('tem-envio', !!n);
+  }
+  function abrirEnvio(abrir) {
+    if (!envioSheet) return;
+    envioSheet.classList.toggle('on', abrir); envioFundo.classList.toggle('on', abrir);
+    document.documentElement.classList.toggle('envio-aberto', abrir);
+    envioBarra.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+    envioSheet.setAttribute('aria-hidden', abrir ? 'false' : 'true');
+    if (abrir) { envioSheet.focus({ preventScroll: true }); }
+    else if (envioBarra && !envioBarra.hidden) envioBarra.focus({ preventScroll: true });
+  }
+  function posicionarEnvio() {
+    if (!envioSheet) return;
+    var cel = celular();
+    var campos = $('.list-fields'), resumo = $('.summary');
+    if (cel && envioCorpo) {
+      if (campos && campos.parentNode !== envioCorpo) { envioCorpo.appendChild(campos); }
+      if (resumo && resumo.parentNode !== envioCorpo) { envioCorpo.appendChild(resumo); }
+    } else if (envioMarcas) {
+      if (campos && envioMarcas.campos.parentNode && campos.parentNode === envioCorpo) envioMarcas.campos.parentNode.insertBefore(campos, envioMarcas.campos.nextSibling);
+      if (resumo && envioMarcas.resumo.parentNode && resumo.parentNode === envioCorpo) envioMarcas.resumo.parentNode.insertBefore(resumo, envioMarcas.resumo.nextSibling);
+      if (envioSheet.classList.contains('on')) abrirEnvio(false);
+    }
+  }
+  function prepararEnvioCelular() {
+    var campos = $('.list-fields'), resumo = $('.summary');
+    if (!campos || !resumo || envioSheet) return;
+    envioMarcas = { campos: document.createComment('campos'), resumo: document.createComment('resumo') };
+    campos.parentNode.insertBefore(envioMarcas.campos, campos); resumo.parentNode.insertBefore(envioMarcas.resumo, resumo);
+    envioBarra = document.createElement('button'); envioBarra.type = 'button'; envioBarra.className = 'envio-barra no-print'; envioBarra.hidden = true;
+    envioBarra.setAttribute('aria-haspopup', 'dialog'); envioBarra.setAttribute('aria-expanded', 'false'); envioBarra.setAttribute('aria-controls', 'envio-sheet');
+    envioBarra.innerHTML = '<span class="envio-t">Enviar pedido</span><span class="envio-n" data-envio-n></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>';
+    envioFundo = document.createElement('div'); envioFundo.className = 'envio-fundo no-print'; envioFundo.setAttribute('aria-hidden', 'true');
+    envioSheet = document.createElement('section'); envioSheet.className = 'envio-sheet no-print'; envioSheet.id = 'envio-sheet';
+    envioSheet.setAttribute('role', 'dialog'); envioSheet.setAttribute('aria-modal', 'true'); envioSheet.setAttribute('aria-label', 'Enviar pedido'); envioSheet.setAttribute('aria-hidden', 'true'); envioSheet.tabIndex = -1;
+    envioSheet.innerHTML = '<div class="envio-alca" aria-hidden="true"></div><div class="envio-topo"><strong>Enviar pedido</strong>' +
+      '<button type="button" class="envio-x" data-envio-fechar aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      '<div class="envio-corpo"></div>';
+    document.body.appendChild(envioFundo); document.body.appendChild(envioSheet); document.body.appendChild(envioBarra);
+    envioCorpo = envioSheet.querySelector('.envio-corpo');
+    envioBarra.addEventListener('click', function () { abrirEnvio(true); });
+    envioFundo.addEventListener('click', function () { abrirEnvio(false); });
+    envioSheet.addEventListener('click', function (e) {
+      if (e.target.closest('[data-envio-fechar]')) { abrirEnvio(false); return; }
+      // depois de escolher WhatsApp ou e-mail a folha fecha sozinha (a mensagem abre em outro app)
+      if (e.target.closest('[data-channels] a')) setTimeout(function () { abrirEnvio(false); }, 350);
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && envioSheet.classList.contains('on')) { abrirEnvio(false); } });
+    var mq = window.matchMedia('(max-width: 599px)');
+    (mq.addEventListener ? mq.addEventListener('change', posicionarEnvio) : mq.addListener(posicionarEnvio));
+    window.addEventListener('resize', medirBarraBaixo);
+    posicionarEnvio(); atualizarBarraEnvio();
+  }
+
   function paginaLista(impressao) {
     lerHash();
+    if (!impressao && VIEW === 'lista') prepararEnvioCelular();
     var hoje = new Date();
     $$('[data-date]').forEach(function (el) {
       el.textContent = hoje.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -1560,6 +1633,15 @@
           ? (delta > 0 ? pacote(n.qty + 1) : Math.max(PACOTE_ESTAMPADO, pacote(n.qty) - PACOTE_ESTAMPADO))
           : Math.max(1, Math.min(99999, n.qty + delta));
         salvar(); redesenharListas();
+      }
+      return;
+    }
+    var nt = t.closest('[data-nota-toggle]');
+    if (nt) {
+      var art = nt.closest('.list-item'); if (art) {
+        var abre = !art.classList.contains('nota-aberta');
+        art.classList.toggle('nota-aberta', abre); nt.setAttribute('aria-expanded', abre ? 'true' : 'false');
+        if (abre) { var cp = art.querySelector('[data-nota]'); if (cp) cp.focus({ preventScroll: false }); }
       }
       return;
     }
