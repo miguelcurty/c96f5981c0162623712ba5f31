@@ -562,6 +562,8 @@
     for (var i = 0; i < base.length; i++) { h ^= base.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     return String(900000 + (h % 100000));
   }
+  // texto digitado pelo cliente que começaria com = + - @ vira texto no Excel/Tiny (evita fórmula)
+  function seguroPlanilha(t) { t = String(t || ''); return /^(=|@|[+\-][^\d(\s])/.test(t) ? "'" + t : t; }
   function telDigitos(t) { return String(t || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, ''); }
   var COLUNAS_TINY = [
     { titulo: 'ID', valor: vazioTiny },
@@ -569,12 +571,12 @@
     { titulo: 'Data', valor: function (p, x, o) { return o.data; } },
     { titulo: 'Data prevista', valor: vazioTiny },
     { titulo: 'ID contato', valor: vazioTiny },
-    { titulo: 'Nome do contato*', valor: function (p, x, o) { return state.name || ('Cliente do site - pedido ' + o.numero); } },
+    { titulo: 'Nome do contato*', valor: function (p, x, o) { return seguroPlanilha(state.name) || ('Cliente do site - pedido ' + o.numero); } },
     { titulo: 'Tipo de Pessoa', valor: vazioTiny },
     { titulo: 'CPF/CNPJ', valor: vazioTiny },
     { titulo: 'RG/IE', valor: vazioTiny },
     { titulo: 'CEP', valor: vazioTiny },
-    { titulo: 'Município', valor: function () { return state.city; } },
+    { titulo: 'Município', valor: function () { return seguroPlanilha(state.city); } },
     { titulo: 'UF', valor: vazioTiny },
     { titulo: 'Endereço', valor: vazioTiny },
     { titulo: 'Endereço Nro', valor: vazioTiny },
@@ -582,13 +584,13 @@
     { titulo: 'Bairro', valor: vazioTiny },
     { titulo: 'Fone', valor: function () { return telDigitos(state.phone).length === 11 ? '' : state.phone; } },
     { titulo: 'Celular', valor: function () { return telDigitos(state.phone).length === 11 ? state.phone : ''; } },
-    { titulo: 'e-mail', valor: function () { return state.email; } },
+    { titulo: 'e-mail', valor: function () { return seguroPlanilha(state.email); } },
     { titulo: 'Desconto pedido (% ou valor)', valor: vazioTiny },
     { titulo: 'Frete', valor: vazioTiny },
-    { titulo: 'Observações', valor: function () { return [state.company && 'Empresa: ' + state.company, state.note && 'Obs.: ' + state.note].filter(Boolean).join(' | '); } },
+    { titulo: 'Observações', valor: function () { return seguroPlanilha([state.company && 'Empresa: ' + state.company, state.note && 'Obs.: ' + state.note].filter(Boolean).join(' | ')); } },
     { titulo: 'Situação', valor: function () { return 'Em aberto'; } },
     { titulo: 'ID produto', valor: vazioTiny },
-    { titulo: 'Descrição', valor: function (p) { return 'DEUTSCH ' + p.p + ' - ' + p.d; } },
+    { titulo: 'Descrição', valor: function (p, x) { return 'DEUTSCH ' + p.p + ' - ' + p.d + (x && x.note ? ' (Obs.: ' + x.note + ')' : ''); } },
     { titulo: 'Quantidade', valor: function (p, x) { return x.qty; } },
     { titulo: 'Valor unitário', valor: vazioTiny },
     { titulo: 'Desconto item %', valor: vazioTiny },
@@ -643,7 +645,9 @@
   var CHAVE_TENT = 'connect-tent';
   function lerTent() { try { var o = JSON.parse(localStorage.getItem(CHAVE_TENT) || 'null'); if (o && typeof o.f === 'number') return o; } catch (e) { } return { f: 0, r: 0, ate: 0, ult: 0 }; }
   function gravarTent(o) { try { localStorage.setItem(CHAVE_TENT, JSON.stringify(o)); } catch (e) { } }
-  function ehVendedor() { try { return sessionStorage.getItem('connect-vendedor') === VEND.hash; } catch (e) { return false; } }
+  var vendLiberado = false;   // só na memória: gravar algo no console não libera (recarregar a página pede a senha de novo)
+  var vendOcupado = false;
+  function ehVendedor() { return vendLiberado === true; }
   function hexParaBytes(h) { var o = new Uint8Array(h.length / 2); for (var i = 0; i < o.length; i++) o[i] = parseInt(h.substr(i * 2, 2), 16); return o; }
   function conferirSenha(s) {
     if (!window.crypto || !crypto.subtle || !window.TextEncoder) return Promise.resolve(false);
@@ -679,15 +683,18 @@
     if (!c.disabled) c.focus();
     f.addEventListener('submit', function (e) {
       e.preventDefault();
+      if (vendOcupado) return;   // uma conferência por vez (envios em paralelo contam como um só)
       var t = lerTent();
       if (t.ate > Date.now()) { atualizarBloqueio(); return; }
+      vendOcupado = true;
       if (Date.now() - t.ult > 86400000) { t.f = 0; t.r = 0; }   // passou 1 dia sem erro: recomeça
       btn.disabled = true;
       conferirSenha(c.value).then(function (ok) {
+        vendOcupado = false;
         c.value = '';
         if (ok) {
           gravarTent({ f: 0, r: 0, ate: 0, ult: 0 });
-          try { sessionStorage.setItem('connect-vendedor', VEND.hash); } catch (x) { }
+          vendLiberado = true;
           fechar(); if (aoLiberar) aoLiberar();
           return;
         }
@@ -719,6 +726,8 @@
     $$('[data-channels]').forEach(function (el) { el.innerHTML = canais(); });
     if (!state.items.length) limparPlanoBEmail();
     $$('[data-message]').forEach(function (el) { el.textContent = mensagem(); });
+    var longo = state.items.length && linkLista().length > 50000;   // acima disso o pedido não abre no vendedor
+    $$('[data-limit]').forEach(function (el) { el.hidden = !longo; });
     $$('[data-print-meta]').forEach(function (el) {
       el.textContent = [state.name && 'Nome: ' + state.name, state.email && 'E-mail: ' + state.email, state.phone && 'Telefone: ' + state.phone,
         state.company && 'Empresa: ' + state.company,
@@ -1351,7 +1360,7 @@
   /* ---------------------------------------------------------------- lista / impressão */
   function lerHash() {
     var tipo = location.hash.slice(0, 4);
-    if ((tipo !== '#v1=' && tipo !== '#v2=' && tipo !== '#v3=') || location.hash.length > 20000) return false;
+    if ((tipo !== '#v1=' && tipo !== '#v2=' && tipo !== '#v3=') || location.hash.length > 60000) return false;
     try {
       var o = tipo === '#v1=' ? JSON.parse(decodeURIComponent(location.hash.slice(4))) : tipo === '#v3=' ? lerV3(location.hash.slice(4)) : lerV2(location.hash.slice(4));
       var itens = limpar(o && o.items);
@@ -1484,7 +1493,7 @@
   /* ---------------------------------------------------------------- lista no celular: barra "Enviar pedido" + folha de baixo para dados e envio */
   // Até 599 px os dados do cliente e os botões de enviar saem do fim da página e vão para uma folha que sobe de baixo,
   // aberta por uma barra fixa. No computador e no tablet os elementos ficam onde sempre estiveram.
-  var envioBarra = null, envioSheet = null, envioFundo = null, envioCorpo = null, envioMarcas = null;
+  var envioBarra = null, envioSheet = null, envioFundo = null, envioCorpo = null, envioRodape = null, envioMarcas = null;
   function medirBarraBaixo() {
     var mb = $('.mobile-bar');
     if (mb && mb.offsetHeight) document.documentElement.style.setProperty('--envio-b', mb.offsetHeight + 'px');
@@ -1510,11 +1519,13 @@
   function posicionarEnvio() {
     if (!envioSheet) return;
     var cel = celular();
-    var campos = $('.list-fields'), resumo = $('.summary');
+    var campos = $('.list-fields'), resumo = $('.summary'), canaisEl = $('[data-channels]');
     if (cel && envioCorpo) {
       if (campos && campos.parentNode !== envioCorpo) { envioCorpo.appendChild(campos); }
       if (resumo && resumo.parentNode !== envioCorpo) { envioCorpo.appendChild(resumo); }
+      if (canaisEl && envioRodape && canaisEl.parentNode !== envioRodape) { envioMarcas.canais = envioMarcas.canais || document.createComment('canais'); if (!envioMarcas.canais.parentNode) canaisEl.parentNode.insertBefore(envioMarcas.canais, canaisEl); envioRodape.appendChild(canaisEl); }
     } else if (envioMarcas) {
+      if (canaisEl && envioMarcas.canais && envioMarcas.canais.parentNode && canaisEl.parentNode === envioRodape) envioMarcas.canais.parentNode.insertBefore(canaisEl, envioMarcas.canais.nextSibling);
       if (campos && envioMarcas.campos.parentNode && campos.parentNode === envioCorpo) envioMarcas.campos.parentNode.insertBefore(campos, envioMarcas.campos.nextSibling);
       if (resumo && envioMarcas.resumo.parentNode && resumo.parentNode === envioCorpo) envioMarcas.resumo.parentNode.insertBefore(resumo, envioMarcas.resumo.nextSibling);
       if (envioSheet.classList.contains('on')) abrirEnvio(false);
@@ -1533,9 +1544,9 @@
     envioSheet.setAttribute('role', 'dialog'); envioSheet.setAttribute('aria-modal', 'true'); envioSheet.setAttribute('aria-label', 'Enviar pedido'); envioSheet.setAttribute('aria-hidden', 'true'); envioSheet.tabIndex = -1;
     envioSheet.innerHTML = '<div class="envio-alca" aria-hidden="true"></div><div class="envio-topo"><strong>Enviar pedido</strong>' +
       '<button type="button" class="envio-x" data-envio-fechar aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
-      '<div class="envio-corpo"></div>';
+      '<div class="envio-corpo"></div><div class="envio-rodape"></div>';
     document.body.appendChild(envioFundo); document.body.appendChild(envioSheet); document.body.appendChild(envioBarra);
-    envioCorpo = envioSheet.querySelector('.envio-corpo');
+    envioCorpo = envioSheet.querySelector('.envio-corpo'); envioRodape = envioSheet.querySelector('.envio-rodape');
     envioBarra.addEventListener('click', function () { abrirEnvio(true); });
     envioFundo.addEventListener('click', function () { abrirEnvio(false); });
     envioSheet.addEventListener('click', function (e) {
