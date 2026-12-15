@@ -40,10 +40,12 @@
   /* ---------------------------------------------------------------- estado */
   var state = { items: [], name: '', email: '', company: '', city: '', note: '' };
   var storageOK = true;
+  var PEDIDO = document.body.hasAttribute('data-pedido');   // página do vendedor: lê só o link, nunca a lista nem o armazenamento do cliente
   try {
+    if (PEDIDO) throw new Error('somente leitura');
     var salvo = JSON.parse(localStorage.getItem(CHAVE) || 'null');
     if (salvo) { state = Object.assign(state, salvo); ['name', 'company', 'city'].forEach(function (k) { state[k] = String(state[k] == null ? '' : state[k]).slice(0, 120); }); state.email = String(state.email == null ? '' : state.email).slice(0, 160); state.note = String(state.note == null ? '' : state.note).slice(0, 600); }
-  } catch (e) { storageOK = false; }
+  } catch (e) { storageOK = PEDIDO; }   // na página do vendedor não há armazenamento de propósito: não é falha
   state.items = limpar(state.items);
 
   function limpar(arr) {
@@ -60,6 +62,7 @@
   }
 
   function salvar() {
+    if (PEDIDO) return;
     try { localStorage.setItem(CHAVE, JSON.stringify(state)); }
     catch (e) { storageOK = false; }
     contadores();
@@ -233,6 +236,29 @@
 
   // `comNota` = campo de observação do item. Sai da lista e da gaveta; fica só na tela de revisar e enviar
   // (reunião 1617, ação 7).
+  // linha do pedido do vendedor: só leitura (sem botões de quantidade, remover nem campos)
+  function linhaPedido(x, i) {
+    var p = POR[x.pn];
+    if (!p) return '';
+    var img = p.i ? '<img class="related-thumb" src="' + foto(p, 1, 480) + '" width="480" height="360" alt="' + esc(p.d) + '" loading="lazy">' : '<span class="thumb-empty" aria-hidden="true"></span>';
+    return '<article class="list-item pedido-item" data-line="' + i + '">' + img +
+      '<div><h3><span class="mono" translate="no">' + esc(p.p) + '</span></h3><p>' + esc(p.d) + '</p>' +
+      (x.kitOf ? '<p class="small">Relacionado a <span class="mono">' + esc(x.kitOf) + '</span></p>' : '') +
+      '<p class="pedido-qtd"><strong>Quantidade:</strong> ' + x.qty + '</p>' +
+      (x.note ? '<p class="small">Observação: ' + esc(x.note) + '</p>' : '') + '</div></article>';
+  }
+  function paginaPedido() {
+    var ok = lerHash();
+    var hoje = new Date();
+    $$('[data-date]').forEach(function (el) { el.textContent = hoje.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }); });
+    var box = $('[data-list-items]');
+    var total = state.items.length;
+    if (box && total) box.innerHTML = state.items.map(linhaPedido).join('');
+    $$('[data-totals]').forEach(function (el) { el.textContent = total + (total === 1 ? ' código no pedido' : ' códigos no pedido'); });
+    $$('[data-print-meta]').forEach(function (el) { el.textContent = state.note ? 'Observação: ' + state.note : ''; });
+    $$('[data-planilha]').forEach(function (b) { b.disabled = !total; });
+  }
+
   function linhaHtml(x, i, comNota) {
     var p = POR[x.pn];
     if (!p) return '';
@@ -471,10 +497,10 @@
       if (x.note) f.push(cod(x.note));
       return f.join('*');
     }).join(',') + (state.note ? ';' + cod(state.note) : '');
-    var base = SITE + '/lista.html';
+    var base = SITE + '/pedido.html';
     // fora do domínio final (prévia, testes), o link aponta para o próprio site de onde o pedido saiu, senão cairia no servidor antigo (404)
-    try { if (/^https?:/.test(location.protocol) && location.hostname !== new URL(SITE).hostname) base = new URL(BASE + 'lista.html', location.href).href.split('#')[0].split('?')[0]; } catch (e) { }
-    if (!/^https?:/.test(location.protocol)) base = new URL('lista.html', location.href).href.split('#')[0].split('?')[0];
+    try { if (/^https?:/.test(location.protocol) && location.hostname !== new URL(SITE).hostname) base = new URL(BASE + 'pedido.html', location.href).href.split('#')[0].split('?')[0]; } catch (e) { }
+    if (!/^https?:/.test(location.protocol)) base = new URL('pedido.html', location.href).href.split('#')[0].split('?')[0];
     return base + '#v2=' + carga;
   }
   function mensagem() {
@@ -1364,8 +1390,6 @@
 
   function paginaLista(impressao) {
     lerHash();
-    // planilha do Tiny: função só do vendedor. Aparece apenas no aparelho que foi liberado pelo link do vendedor.
-    mostrarPlanilhaVendedor();
     var hoje = new Date();
     $$('[data-date]').forEach(function (el) {
       el.textContent = hoje.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -1524,9 +1548,7 @@
       window.print();
       return;
     }
-    if (t.closest('[data-vendedor-abrir]')) { pedirSenhaVendedor(); return; }
-    if (t.closest('[data-vendedor-sair]')) { try { sessionStorage.removeItem('connect-vendedor'); } catch (x) { } mostrarPlanilhaVendedor(); toast('Área do vendedor fechada.'); return; }
-    if (t.closest('[data-planilha]')) { if (!ehVendedor()) { mostrarPlanilhaVendedor(); return; } baixarPlanilhaTiny(); return; }
+    if (t.closest('[data-planilha]')) { baixarPlanilhaTiny(); return; }
     var passo = t.closest('[data-passo]');
     if (passo) {
       var i = Number(passo.getAttribute('data-linha'));
@@ -2021,47 +2043,6 @@
     return (window.ConnectSearch.variantes ? window.ConnectSearch.variantes(VARS, q) : []);
   };
 
-  // ---- área do vendedor: a planilha do Tiny só aparece depois de digitar a senha (vale até fechar a aba) ----
-  // O site guarda só a impressão digital da senha (PBKDF2-SHA256); a senha em si não está no código.
-  var VEND = { sal: 'bc374302ce2785b67f1754de2475d31e', hash: 'b0b9099494d78ad0c65fadb5d6a7c5438dd76e2dc855c3f60f7ac78c3d4c554c', it: 150000 };
-  var vendFalhas = 0;
-  function ehVendedor() { try { return sessionStorage.getItem('connect-vendedor') === VEND.hash; } catch (e) { return false; } }
-  function mostrarPlanilhaVendedor() {
-    var sim = ehVendedor();
-    $$('[data-planilha]').forEach(function (b) { b.hidden = !sim; });
-    $$('[data-vendedor-abrir]').forEach(function (b) { b.hidden = sim; });
-    $$('[data-vendedor-sair]').forEach(function (b) { b.hidden = !sim; });
-  }
-  function hexParaBytes(h) { var o = new Uint8Array(h.length / 2); for (var i = 0; i < o.length; i++) o[i] = parseInt(h.substr(i * 2, 2), 16); return o; }
-  function conferirSenha(s) {
-    if (!window.crypto || !crypto.subtle || !window.TextEncoder) return Promise.resolve(false);
-    return crypto.subtle.importKey('raw', new TextEncoder().encode(s), 'PBKDF2', false, ['deriveBits']).then(function (k) {
-      return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: hexParaBytes(VEND.sal), iterations: VEND.it }, k, 256);
-    }).then(function (buf) {
-      var hex = Array.prototype.map.call(new Uint8Array(buf), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
-      return hex === VEND.hash;
-    }).catch(function () { return false; });
-  }
-  function pedirSenhaVendedor() {
-    abrirDialogo('Área do vendedor',
-      '<form id="vend-form" autocomplete="off"><p class="muted">Digite a senha para liberar a planilha do Tiny.</p>' +
-      '<label class="vend-campo"><span class="vend-rot">Senha</span><input type="password" id="vend-senha" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>' +
-      '<p class="vend-erro" id="vend-erro" role="alert" hidden>Senha incorreta.</p>' +
-      '<button class="btn primary full" type="submit">Liberar</button></form>', '');
-    var f = $('#vend-form'), c = $('#vend-senha'), er = $('#vend-erro');
-    if (c) c.focus();
-    if (!f) return;
-    f.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var btn = f.querySelector('button[type=submit]'); btn.disabled = true;
-      conferirSenha(c.value).then(function (ok) {
-        if (ok) { try { sessionStorage.setItem('connect-vendedor', VEND.hash); } catch (x) { } fechar(); mostrarPlanilhaVendedor(); toast('Planilha do Tiny liberada.'); return; }
-        vendFalhas++; c.value = ''; er.hidden = false; c.focus();
-        setTimeout(function () { btn.disabled = false; }, Math.min(8000, 700 * vendFalhas));   // espera um pouco maior a cada erro
-      });
-    });
-  }
-
   document.addEventListener('DOMContentLoaded', function () {
     contadores();
     ligarBotoes();
@@ -2072,7 +2053,8 @@
     if (VIEW === 'busca') paginaBusca();
     if (VIEW === 'produto') paginaProduto();
     if (VIEW === 'lista') paginaLista(false);
-    if (VIEW === 'impressao') paginaLista(true);
+    if (PEDIDO) paginaPedido();
+    else if (VIEW === 'impressao') paginaLista(true);
     desenharCotas();
     menus();
     movimento();

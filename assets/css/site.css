@@ -1379,12 +1379,7 @@ details.pasta-grupo .spec-table th, details.pasta-grupo .spec-table td { padding
   body[data-view="lista"] .list-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
-/* área do vendedor (planilha do Tiny): link discreto + formulário de senha */
-.vend-link { background: none; border: 0; padding: 8px 4px; margin: 0; font: inherit; font-size: 13px; color: var(--color-muted, #5b6675); text-decoration: underline; cursor: pointer; min-height: 36px; }
-.vend-link[hidden], [data-planilha][hidden] { display: none !important; }
-.vend-campo { display: grid; gap: 6px; margin: 14px 0 6px; }
-.vend-rot { font-weight: 600; font-size: 14px; }
-.vend-campo input { min-height: 48px; padding: 0 14px; border: 1.5px solid var(--color-line); border-radius: 10px; font: inherit; font-size: 17px; }
-.vend-campo input:focus { outline: 2px solid var(--color-accent-2); outline-offset: 1px; }
-.vend-erro { color: #b3261e; font-weight: 600; margin: 6px 0 12px; }
-#vend-form .btn { margin-top: 10px; }
+
+/* pedido do vendedor (pedido.html): linha só de leitura */
+.pedido-item .pedido-qtd { margin: 8px 0 0; font-size: 16px; }
+.print-bar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
