@@ -1345,8 +1345,36 @@ details.pasta-grupo .spec-table th, details.pasta-grupo .spec-table td { padding
   body[data-view="lista"] .list-item { grid-template-columns: 96px minmax(210px, 1fr) minmax(140px, 300px); }
 }
 
+/* 14/12: "Pedir por e-mail" — nome e e-mail obrigatórios, aviso no campo (.field com aria-invalid) e
+   caixa do plano B no painel "Enviar à Connect" (.alert). */
+.field-erro { color: var(--color-error); font-size: 14px; line-height: 1.4; }
+.email-fallback .row { flex-wrap: wrap; }
+.email-fallback .btn { flex: 1 1 auto; }
+.email-fallback p + p { margin-top: 8px; }
+.email-fallback .email-passos { margin: 12px 0 0; padding-left: 22px; display: grid; gap: 12px; }
+.email-fallback .email-passos strong { overflow-wrap: anywhere; }
+.email-fallback .email-passos .btn { display: flex; width: 100%; margin-top: 8px; }
+.email-fallback:focus { outline: none; }
+.email-fallback:focus-visible { outline: var(--focus); outline-offset: var(--focus-offset); }
+
 /* 14/12 (Carlos, M-1 do Marcos): abaixo de 360 px o código de 18+ caracteres com nowrap empurrava a página 19 px
    para o lado (rolagem horizontal). Abaixo de 360 volta a quebrar depois do hífen, como era antes da rodada 4. */
 @media (max-width: 359px) {
   .kit-cel .mono, .ref-table td .mono, .related-row h3, .related-row h3 a, .list-item h3, .sheet-foot .mono { white-space: normal; }
+}
+.email-fallback .email-passos + p { margin-top: 14px; }
+
+/* 14/12 (Carlos): com o campo E-mail (5º campo) a linha de 4 colunas da lista no computador quebrava torto
+   (Cidade caía na coluna larga e a Observação ia sozinha, estreita, para a 2ª linha). Campos curtos lado a lado
+   (4 por linha a partir de 1200 px, 2 por linha de 901 a 1199) e a Observação na largura toda, logo abaixo. */
+@media (min-width: 901px) {
+  body[data-view="lista"] .list-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+  body[data-view="lista"] .list-fields .wide { grid-column: 1 / -1; }
+  /* rótulo, campo e aviso de erro em linhas comuns (subgrid): os campos ficam alinhados mesmo quando um
+     rótulo quebra em 2 linhas ou quando aparece o aviso de erro embaixo de um deles */
+  body[data-view="lista"] .list-fields .field { grid-row: span 3; display: grid; grid-template-rows: subgrid; row-gap: 6px; }
+  body[data-view="lista"] .list-fields .field > label { align-self: end; }
+}
+@media (min-width: 1200px) {
+  body[data-view="lista"] .list-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

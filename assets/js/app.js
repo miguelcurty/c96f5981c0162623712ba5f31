@@ -12,6 +12,8 @@
   var TEL = CFG.tel || 'tel:+5548999757159';
   var FONE = CFG.telefone || '5548999757159';
   var MAIL = CFG.email || 'contato@connectimport.com.br';
+  var ASSUNTO_EMAIL = 'Solicitação de orçamento — DEUTSCH';
+  var PRAZO_APP_EMAIL = 1500;   // espera para ver se o app de e-mail abriu (blur/visibilitychange/pagehide)
   var CHAVE = 'connect-lista-v2';
   // último pedido enviado (WhatsApp/e-mail): guardado no mesmo navegador, por DIAS_ULTIMO_PEDIDO dias
   var CHAVE_PEDIDO = 'connect-ultimo-pedido-v1';
@@ -36,11 +38,11 @@
   function urlAbsoluta(it) { return SITE + '/produto/' + it.s + '.html'; }
 
   /* ---------------------------------------------------------------- estado */
-  var state = { items: [], name: '', company: '', city: '', note: '' };
+  var state = { items: [], name: '', email: '', company: '', city: '', note: '' };
   var storageOK = true;
   try {
     var salvo = JSON.parse(localStorage.getItem(CHAVE) || 'null');
-    if (salvo) { state = Object.assign(state, salvo); ['name', 'company', 'city'].forEach(function (k) { state[k] = String(state[k] == null ? '' : state[k]).slice(0, 120); }); state.note = String(state.note == null ? '' : state.note).slice(0, 600); }
+    if (salvo) { state = Object.assign(state, salvo); ['name', 'company', 'city'].forEach(function (k) { state[k] = String(state[k] == null ? '' : state[k]).slice(0, 120); }); state.email = String(state.email == null ? '' : state.email).slice(0, 160); state.note = String(state.note == null ? '' : state.note).slice(0, 600); }
   } catch (e) { storageOK = false; }
   state.items = limpar(state.items);
 
@@ -479,17 +481,22 @@
     var n = state.items.length;
     var L = ['Olá, Connect Import. Gostaria de solicitar um orçamento destes ' + n +
       (n === 1 ? ' item:' : ' itens:'), linkLista()];
-    var quem = [state.name && 'Nome: ' + state.name, state.company && 'Empresa: ' + state.company,
+    var quem = [state.name && 'Nome: ' + state.name, state.email && 'E-mail: ' + state.email,
+      state.company && 'Empresa: ' + state.company,
       state.city && 'Cidade: ' + state.city].filter(Boolean);
     if (quem.length) L.push('', quem.join(' · '));
     return L.join('\n');
+  }
+  // a mensagem copiada no plano B leva o mesmo assunto e o mesmo corpo do mailto
+  function mensagemEmail() {
+    return 'Assunto: ' + ASSUNTO_EMAIL + '\n\n' + mensagem();
   }
   function canais() {
     var texto = mensagem();
     if (!state.items.length) return '<p class="small muted mt-sm">Adicione pelo menos um item para enviar.</p>';
     return '<a class="btn primary full" href="https://wa.me/' + FONE + '?text=' + encodeURIComponent(texto) +
       '" target="_blank" rel="noopener">' + WA_SVG + 'Pedir pelo WhatsApp</a>' +
-      '<a class="btn full mt-sm" href="mailto:' + MAIL + '?subject=' + encodeURIComponent('Solicitação de orçamento — DEUTSCH') +
+      '<a class="btn full mt-sm" href="mailto:' + MAIL + '?subject=' + encodeURIComponent(ASSUNTO_EMAIL) +
       '&body=' + encodeURIComponent(texto) + '">Pedir por e-mail</a>' +
       '<a class="link mt-sm" href="' + TEL + '">Ligar: ' + (CFG.telefone ? '(48) 99975-7159' : '') + '</a>';
   }
@@ -600,9 +607,11 @@
         ' na lista · sem valores comerciais';
     });
     $$('[data-channels]').forEach(function (el) { el.innerHTML = canais(); });
+    if (!state.items.length) limparPlanoBEmail();
     $$('[data-message]').forEach(function (el) { el.textContent = mensagem(); });
     $$('[data-print-meta]').forEach(function (el) {
-      el.textContent = [state.name && 'Nome: ' + state.name, state.company && 'Empresa: ' + state.company,
+      el.textContent = [state.name && 'Nome: ' + state.name, state.email && 'E-mail: ' + state.email,
+        state.company && 'Empresa: ' + state.company,
         state.city && 'Cidade: ' + state.city, state.note && 'Observação: ' + state.note].filter(Boolean).join(' · ');
     });
     avisoRecuperar();
@@ -1253,6 +1262,104 @@
     return { items: items, note: dec(partes.slice(1).join(';')) };
   }
 
+  /* ---------------------------------------------------------------- pedir por e-mail */
+  // Nome e e-mail são obrigatórios só para o envio por e-mail; o WhatsApp continua funcionando sem eles.
+  function campoCliente(nome) { return $('[data-customer="' + nome + '"]'); }
+  function avisoDoCampo(campo) {
+    return campo ? document.getElementById(campo.getAttribute('aria-describedby') || '') : null;
+  }
+  function mostrarErroCampo(campo, texto) {
+    if (!campo) return;
+    var av = avisoDoCampo(campo);
+    campo.setAttribute('aria-invalid', 'true');
+    if (av) { av.textContent = texto; av.hidden = false; }
+  }
+  function limparErroCampo(campo) {
+    if (!campo) return;
+    var av = avisoDoCampo(campo);
+    campo.removeAttribute('aria-invalid');
+    if (av) { av.textContent = ''; av.hidden = true; }
+  }
+  function emailDoCampoValido(campo) {
+    return !!(campo && campo.value.trim() && campo.checkValidity());
+  }
+  function validarPedidoEmail() {
+    var nome = campoCliente('name'), mail = campoCliente('email');
+    limparErroCampo(nome); limparErroCampo(mail);
+    var faltaNome = !nome || !nome.value.trim();
+    var faltaEmail = !emailDoCampoValido(mail);
+    if (faltaNome) mostrarErroCampo(nome, 'Preencha seu nome para pedir por e-mail.');
+    if (faltaEmail) mostrarErroCampo(mail, 'Informe um e-mail válido para a Connect responder.');
+    var primeiro = faltaNome ? nome : (faltaEmail ? mail : null);
+    if (primeiro) {
+      try { primeiro.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (err) { try { primeiro.scrollIntoView(); } catch (e2) { } }
+      try { primeiro.focus({ preventScroll: true }); } catch (err) { primeiro.focus(); }
+      return false;
+    }
+    return true;
+  }
+  function limparPlanoBEmail() {
+    $$('[data-email-fallback]').forEach(function (el) { el.hidden = true; el.innerHTML = ''; });
+  }
+  function mostrarPlanoBEmail() {
+    $$('[data-email-fallback]').forEach(function (el) {
+      el.hidden = false;
+      // texto pedido pelo Miguel (14/12): explicar POR QUE não abriu e o que fazer, em 3 passos
+      el.innerHTML = '<div class="alert mt-sm email-fallback" role="status" tabindex="-1">' +
+        '<p><strong>O e-mail não abriu sozinho?</strong></p>' +
+        '<p>Isso acontece quando o aparelho não tem um aplicativo de e-mail configurado (é comum no computador). ' +
+        'Você pode enviar pelo e-mail que já usa (Gmail, Outlook ou outro):</p>' +
+        '<ol class="email-passos">' +
+        '<li>Copie o endereço da Connect: <strong>' + esc(MAIL) + '</strong>' +
+        '<button class="btn" type="button" data-copy-email>Copiar endereço</button></li>' +
+        '<li>Copie a mensagem com a sua lista' +
+        '<button class="btn" type="button" data-copy-email-msg>Copiar mensagem</button></li>' +
+        '<li>Abra o seu e-mail, cole o endereço em “Para” e a mensagem no texto, e envie.</li>' +
+        '</ol><p>Sua lista continua salva aqui.</p></div>';
+      var caixa = el.querySelector('.email-fallback');
+      if (caixa) {
+        try { caixa.focus({ preventScroll: true }); } catch (err) { caixa.focus(); }
+        caixa.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+    });
+  }
+  var esperaEmail = null;
+  function esperarAppEmail() {
+    // Depois do clique válido em "Pedir por e-mail": se em 1,5 s a janela perdeu o foco ou ficou oculta
+    // (blur, visibilitychange com document.hidden ou pagehide), o app de e-mail abriu → como sempre.
+    // Se nada disso acontecer (aparelho sem app de e-mail), a lista fica e aparece o plano B.
+    if (esperaEmail) esperaEmail();
+    var resolvido = false, t = null;
+    function encerrar() {
+      window.removeEventListener('blur', abriu);
+      window.removeEventListener('pagehide', abriu);
+      document.removeEventListener('visibilitychange', verificarVisivel);
+      if (t) clearTimeout(t);
+    }
+    function confirmarEnvio() {
+      if (resolvido) return;
+      resolvido = true; encerrar(); esperaEmail = null;
+      limparPlanoBEmail();
+      guardarUltimoPedido();
+      setTimeout(function () {
+        state.items = []; state.note = ''; salvar(); redesenharListas();
+        // sem o #v1= na barra de endereços: recarregar a página não traz de volta a lista enviada
+        try { history.replaceState(null, '', location.pathname + location.search); } catch (err) { }
+      }, 60);
+    }
+    function abriu() { confirmarEnvio(); }
+    function verificarVisivel() { if (document.hidden) confirmarEnvio(); }
+    window.addEventListener('blur', abriu);
+    window.addEventListener('pagehide', abriu);
+    document.addEventListener('visibilitychange', verificarVisivel);
+    t = setTimeout(function () {
+      if (resolvido) return;
+      resolvido = true; encerrar(); esperaEmail = null;
+      mostrarPlanoBEmail();
+    }, PRAZO_APP_EMAIL);
+    esperaEmail = encerrar;
+  }
+
   function paginaLista(impressao) {
     lerHash();
     var hoje = new Date();
@@ -1264,6 +1371,10 @@
       el.value = state[el.getAttribute('data-customer')] || '';
       el.addEventListener('input', function () {
         state[el.getAttribute('data-customer')] = el.value.slice(0, 600);
+        // o erro do nome/e-mail some assim que o campo fica válido
+        var qual = el.getAttribute('data-customer');
+        if (qual === 'name' && el.value.trim()) limparErroCampo(el);
+        if (qual === 'email' && emailDoCampoValido(el)) limparErroCampo(el);
         salvar(); redesenharListas();
       });
     });
@@ -1282,15 +1393,32 @@
           .catch(function () { (()=>{var d=document.querySelector('.summary details');if(d)d.open=true;})(); toast('Selecione a mensagem e copie.'); });
       }
       if (e.target.closest('[data-print]')) window.print();
-      // enviar o pedido (WhatsApp ou e-mail): guarda o pedido na chave própria, com a data, e esvazia a lista
+      // plano B do e-mail: os dois botões usam a mesma cópia do site (navigator.clipboard + alternativa)
+      if (e.target.closest('[data-copy-email]')) {
+        (navigator.clipboard ? navigator.clipboard.writeText(MAIL) : Promise.reject())
+          .then(function () { toast('Endereço copiado: ' + MAIL); })
+          .catch(function () { toast('Copie o endereço: ' + MAIL); });
+      }
+      if (e.target.closest('[data-copy-email-msg]')) {
+        (navigator.clipboard ? navigator.clipboard.writeText(mensagemEmail()) : Promise.reject())
+          .then(function () { toast('Mensagem copiada.'); })
+          .catch(function () { (()=>{var d=document.querySelector('.summary details');if(d)d.open=true;})(); toast('Selecione a mensagem e copie.'); });
+      }
+      // enviar o pedido: WhatsApp/telefone como hoje; e-mail exige nome e e-mail e só confirma se o app abrir
       var canal = e.target.closest('[data-channels] a[href]');
       if (canal && state.items.length) {
-        guardarUltimoPedido();
-        setTimeout(function () {
-          state.items = []; state.note = ''; salvar(); redesenharListas();
-          // sem o #v1= na barra de endereços: recarregar a página não traz de volta a lista enviada
-          try { history.replaceState(null, '', location.pathname + location.search); } catch (err) { }
-        }, 60);
+        var href = canal.getAttribute('href') || '';
+        if (/^mailto:/i.test(href)) {
+          if (!validarPedidoEmail()) { e.preventDefault(); return; }
+          esperarAppEmail();
+        } else {
+          guardarUltimoPedido();
+          setTimeout(function () {
+            state.items = []; state.note = ''; salvar(); redesenharListas();
+            // sem o #v1= na barra de endereços: recarregar a página não traz de volta a lista enviada
+            try { history.replaceState(null, '', location.pathname + location.search); } catch (err) { }
+          }, 60);
+        }
       }
     });
     if (impressao && !state.items.length) {

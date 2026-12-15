@@ -5,13 +5,13 @@
 <meta name="theme-color" content="#FFFFFF"><meta name="robots" content="noindex,nofollow">
 <link rel="preload" as="font" href="assets/fonts/source-sans-3.woff2" type="font/woff2" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2316202c%27/%3E%3Cpath d=%27M20 11.5a6 6 0 1 0 0 9%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%273%27 stroke-linecap=%27round%27/%3E%3C/svg%3E"><link rel="stylesheet" href="assets/css/tokens.css"><link rel="stylesheet" href="assets/css/components.css">
-<link rel="stylesheet" href="assets/css/refinamentos.css?v=46ea1e21"><link rel="stylesheet" href="assets/css/site.css?v=1c8a6876">
+<link rel="stylesheet" href="assets/css/refinamentos.css?v=46ea1e21"><link rel="stylesheet" href="assets/css/site.css?v=4f0d07ad">
 <link rel="stylesheet" href="assets/css/print.css?v=88ba994c">
 <script defer src="assets/data/catalogo.js"></script>
 <script defer src="assets/data/busca.js"></script>
 <script defer src="assets/data/aliases.js"></script>
 <script defer src="assets/data/variantes.js"></script>
-<script defer src="assets/js/search.js?v=8a075e0d"></script><script defer src="assets/js/app.js?v=82312521"></script>
+<script defer src="assets/js/search.js?v=8a075e0d"></script><script defer src="assets/js/app.js?v=4c03b4d2"></script>
 </head><body data-view="lista" data-base=""><a class="skip" href="#principal">Ir para o conteúdo</a>
 <header class="site-header"><div class="wrap header-main">
 <div><a class="brand" href="index.html" aria-label="Connect Import — início"><img src="assets/connect-original.png" width="256" height="53" alt="Connect Import"></a><p class="brand-caption">Distribuidor Autorizado DEUTSCH</p></div>
@@ -43,8 +43,10 @@
 <p>Adicione produtos e informe as quantidades para pedir um orçamento.</p>
 <a class="btn primary" href="catalogo.html">Ver o catálogo</a></div></div>
 <div class="list-fields">
-<div class="field"><label for="customer-name">Nome <span class="muted">(opcional)</span></label>
-<input class="input" id="customer-name" name="name" autocomplete="given-name" data-customer="name" maxlength="120"></div>
+<div class="field"><label for="customer-name">Nome <span class="muted">(obrigatório para pedir por e-mail)</span></label>
+<input class="input" id="customer-name" name="name" autocomplete="given-name" data-customer="name" maxlength="120" aria-describedby="customer-name-erro"><p class="field-erro" id="customer-name-erro" hidden></p></div>
+<div class="field"><label for="customer-email">E-mail <span class="muted">(obrigatório para pedir por e-mail)</span></label>
+<input class="input" id="customer-email" name="email" type="email" autocomplete="email" data-customer="email" maxlength="160" aria-describedby="customer-email-erro"><p class="field-erro" id="customer-email-erro" hidden></p></div>
 <div class="field"><label for="customer-company">Empresa <span class="muted">(opcional)</span></label>
 <input class="input" id="customer-company" name="company" autocomplete="organization" data-customer="company" maxlength="120"></div>
 <div class="field"><label for="customer-city">Cidade <span class="muted">(opcional)</span></label>
@@ -60,8 +62,9 @@ não uma confirmação de compra.</p>
 <aside class="summary no-print"><h2>Enviar à Connect.</h2>
 <p class="small muted mt-sm">WhatsApp e e-mail abrem com a mensagem preenchida. O envio é feito por você.</p>
 <div data-channels></div>
+<div data-email-fallback hidden></div>
 <button class="btn full" type="button" data-share><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 14 4-4M8 16l-2 2a3 3 0 0 1-4-4l5-5a3 3 0 0 1 4 0M16 8l2-2a3 3 0 0 1 4 4l-5 5a3 3 0 0 1-4 0"/></svg>Copiar link com fotos</button>
-<p class="small muted mt-sm">O link inclui itens e observações. Nome, empresa e cidade ficam só na mensagem.</p>
+<p class="small muted mt-sm">O link inclui itens e observações. Nome, e-mail, empresa e cidade ficam só na mensagem.</p>
 <details class="mt-sm"><summary class="link">Conferir mensagem</summary><pre class="message-preview" data-message></pre></details>
 <p class="alert warning small mt-sm" data-limit hidden>Lista longa para um único link. Copie a mensagem e envie o PDF pelo aplicativo.</p>
 <button class="btn quiet full" type="button" data-copy-message>Copiar mensagem</button></aside>
