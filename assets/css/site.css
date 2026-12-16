@@ -411,6 +411,31 @@ select[data-sort] { min-width: 150px; }
   .card-semfoto small { font-size: 11px; padding: 2px 4px; }
 }
 
+/* produto sem foto dos 7 (HD10/HD30/HDP20): desenho do arranjo de cavidades do catálogo TE no lugar da
+   foto, com a legenda e a fonte embaixo (reunião 20261215-1505, ação 3). O desenho não é a face do código. */
+.card-arranjo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  width: 100%; height: 100%; padding: 6px 4px 2px; }
+.card-arranjo img { flex: 1 1 0; min-height: 0; width: 100%; object-fit: contain; }
+/* o rótulo do desenho fica dentro do link da foto: o sublinhado do <a> não passa para o texto */
+a.card-photo { text-decoration: none; }
+.card-arranjo small { font-size: 11px; line-height: 1.25; text-align: center; color: var(--color-muted); }
+@media (max-width: 599px) {
+  .card-arranjo { padding: 4px 2px 2px; gap: 2px; }
+  .card-arranjo small { font-size: 10px; line-height: 1.2; }
+}
+/* na prancha da ficha: o desenho ocupa o quadro 4:3 da foto e a legenda fica embaixo, dentro do quadro */
+.sheet-arranjo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; height: 100%; padding: 14px 18px 10px; text-align: center; }
+.sheet-arranjo img { flex: 1 1 0; min-height: 0; max-width: 100%; width: auto; height: auto; object-fit: contain;
+  background: transparent; filter: none; }
+.sheet-arranjo p { margin: 0; font-size: 14px; line-height: 1.35; color: var(--color-muted); max-width: 46ch; }
+.sheet-arranjo .sheet-arranjo-fonte { font-size: 12px; }
+@media (max-width: 599px) {
+  .sheet-arranjo { padding: 10px 12px 8px; gap: 6px; }
+  .sheet-arranjo p { font-size: 13px; }
+  .sheet-arranjo .sheet-arranjo-fonte { font-size: 11px; }
+}
+
 /* referências cruzadas de outras marcas (ficha) — mesma tabela de especificação, com coluna de copiar */
 .ref-table { table-layout: fixed; }
 .ref-table th, .ref-table td { padding: 12px 12px; }
@@ -564,31 +589,76 @@ select[data-sort] { min-width: 150px; }
 /* 10/12 Carlos: tabela larga rola dentro do bloco no celular (como-escolher estourava em 390 px) */
 .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
 
-/* faces por série (página da série): um desenho por número de vias, cada um leva à lista filtrada */
-.faces-serie { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+/* faces por série (página da série): uma figura por número de vias, cada uma leva à lista filtrada */
+.faces-serie { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; grid-auto-flow: dense; }
 .via-face { border: 1px solid var(--color-line); border-radius: 4px; background: #fff; padding: 14px 8px 12px;
   display: grid; justify-items: center; align-content: space-between; gap: 10px; min-height: 132px;
   text-decoration: none; color: var(--color-ink); transition: border-color .2s, transform .2s; }
-.via-face svg { width: 76px; height: 62px; color: var(--color-ink); }
 .via-face span { display: grid; justify-items: center; gap: 2px; line-height: 1.2; }
 .via-face strong { font-size: 16px; font-weight: 600; }
 .via-face small { font-size: 13px; color: var(--color-muted); }
 .via-face:hover, .via-face:focus-visible { border-color: var(--color-accent); transform: translateY(-2px); }
-.via-face:hover svg { color: var(--color-accent); }
 @media (max-width: 599px) {
   .faces-serie { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .via-face { min-height: 116px; padding: 12px 4px 10px; }
-  .via-face svg { width: 64px; height: 52px; }
   .via-face strong { font-size: 15px; }
   .via-face small { font-size: 12px; }
 }
-/* DRC: muitos contatos por face, desenho 20% maior para os pontos não grudarem */
-.faces-serie--grande .via-face svg { width: 92px; height: 75px; }
-@media (max-width: 599px) { .faces-serie--grande .via-face svg { width: 78px; height: 63px; } }
 /* arranjo que a TE fabrica e não está no catálogo: cartão tracejado, desenho em cinza, leva ao WhatsApp */
 .via-face--consulta { border-style: dashed; background: transparent; }
 .via-face--consulta svg { color: var(--color-muted); }
 .via-face--consulta small { font-style: italic; }
+
+/* 16/12/2026 — figura padrão por botão e mesma escala dentro da série (pedido do Miguel). O quadro
+   (--qw x --qh no computador; --qwm x --qhm no celular, vindos do gerador) é do tamanho da maior
+   figura da série; cada figura ocupa a fração dele igual ao tamanho nativo do recorte (px a 600 dpi,
+   arranjos-desenhos.json). Assim todos os botões da série saem no MESMO fator de escala, como na
+   página do catálogo do TE: o mesmo contato tem o mesmo ponto e o mesmo traço em todos eles, e as
+   figuras menores ficam menores e centralizadas, não esticadas. Sem código embaixo da figura e sem
+   botão de duas colunas (uma figura só por botão). */
+.via-face .via-quadro { display: flex; align-items: center; justify-content: center;
+  width: var(--qw, 76px); height: var(--qh, 62px); }
+.via-face .via-quadro img, .via-face .via-quadro svg { display: block; }
+.via-face .via-quadro svg { color: #58595B; }   /* cinza dos desenhos do catálogo TE (o estilizado usa o mesmo) */
+@media (max-width: 599px) {
+  .via-face .via-quadro { width: var(--qwm, 64px); height: var(--qhm, 52px); }
+}
+
+/* 16/12/2026 — ajustes da Vera nas figuras "Quantas vias?" (CONFERENCIA-VERA-FIGURAS-VIAS.md):
+   1) texto embaixo da grade: 14 px, cinza do texto secundário, sem itálico, 1 linha no computador (e
+      em 390 px desde 16/12, ressalva R2 do Marcos); a fonte do desenho foi para a linha "Fonte:" da
+      seção da TE. O `.selector-layout p` (16 px) vencia o `.caption-note` (13 px) por especificidade —
+      daí o seletor com os dois. Sem max-width de 68ch (era o que quebrava a linha).
+   2) séries de figura baixa (DT, DTM, DTP, DTHD, AEC): cartão mais compacto (menos padding em cima e
+      menos gap até o rótulo), sem tocar na escala da figura.
+   3) DRC em 360/390: 1 coluna, cartão na largura toda, quadro da figura de 280 px (o mesmo fator para
+      as 9 figuras da série, vindo do gerador) e "N vias / N modelos" em UMA linha. A partir de 600 px
+      (768+) nada muda. */
+.selector-layout p.caption-note { margin-top: 12px; max-width: none; font-size: 14px; line-height: 1.45;
+  color: var(--color-muted); font-style: normal; }
+/* 16/12/2026 (R1 do Marcos): a linha "Fonte:" da série leva agora a fonte do texto e a dos desenhos
+   (a seção .serie-fontes saiu). Usa a largura do bloco, sem o limite de 68ch, e sobe 8 px (fica mais
+   junto da descrição que qualifica), para não ganhar linha onde o publicado cabia em uma. */
+p.fonte-te { max-width: none; margin-top: 8px; }
+.faces-serie--baixa .via-face { padding-top: 8px; gap: 4px; min-height: 0; }
+/* 16/12/2026 (R1 do Marcos): a seção .serie-fontes saiu — a fonte do desenho entrou na linha "Fonte:"
+   da seção "O que a TE descreve". */
+/* 16/12/2026 (rolagem, pedido do Miguel: as figuras não podem aumentar a rolagem do celular):
+   DRC e DRB no celular (≤ 599 px) com a figura ocupando a LARGURA TODA do cartão — a caixa do cartão
+   no lugar de uma caixa fixa em px (o gerador não manda --qwm/--qhm para essas séries). A escala da
+   série não muda: cada figura continua ocupando a fração = px nativo / px nativo da maior figura, só o
+   quadro é que passa a ser a largura interna do cartão.
+   DRC em 2 colunas compactas: 9 botões em 5 fileiras baixas (cartão de ~70 px), que cabem no teto da
+   altura publicada (419 px em 360/390 → 1.447 px em 1 coluna era o que o Miguel não quis). */
+@media (max-width: 599px) {
+  .faces-serie--baixa .via-face { padding-top: 8px; gap: 4px; min-height: 0; }
+  .faces-serie--cheia .via-face .via-quadro { width: 100%; height: auto; }
+  .faces-serie--drc { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .faces-serie--drc .via-face { display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; padding: 6px 4px; min-height: 0; }
+  .faces-serie--drc .via-face span { display: flex; align-items: baseline; justify-content: center; gap: 6px; }
+  .faces-serie--drb .via-face { padding: 6px 4px; gap: 3px; min-height: 0; }
+}
 
 /* ---------------------------------------------------------------- reunião 1617 (11/12/2026)
    Ações 2 (ficha em pastinhas), 3 (ordem), 4 (conjunto compacto), 5 (espaço vertical) e 6 (ícone do
@@ -769,7 +839,7 @@ details.pasta-grupo .spec-table th, details.pasta-grupo .spec-table td { padding
    pequeno, no fim da linha "sob consulta", verde como nos demais pontos do site */
 .via-face--consulta small { display: inline-flex; align-items: center; gap: 5px; }
 .via-face--consulta .wa-ico { color: #25D366; }
-.faces-serie .via-face--consulta small .wa-ico { width: 14px; height: 14px; }   /* vence `.via-face svg` e `.faces-serie--grande` */
+.faces-serie .via-face--consulta small .wa-ico { width: 12px; height: 12px; opacity: .7; }   /* menor e mais discreto: não pode competir com a figura (16/12) */
 
 /* R2-06 — home em tela de baixa altura: só o espaço vertical do hero encolhe (24–40 px),
    tipografia, busca e prancha intactas. */

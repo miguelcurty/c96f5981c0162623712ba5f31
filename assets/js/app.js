@@ -1175,6 +1175,10 @@
           '<a class="card-photo" href="' + urlProduto({ s: x.s }) + '" aria-label="Ver ' + esc(x.p) + '">' +
           (full.i ? '<img class="card-img" src="' + foto({ s: x.s }, 1, 480) + '" srcset="' + foto({ s: x.s }, 1, 480) + ' 480w, ' +
             foto({ s: x.s }, 1, 960) + ' 960w" sizes="(max-width:600px) 92vw, 320px" width="960" height="720" alt="' + esc(x.d) + '" loading="lazy">' : '') +
+          (!full.i && full.ar ? '<span class="card-arranjo"><img class="card-img" src="' + BASE + esc(full.ar.arquivo) + '" width="' +
+            ((full.ar.px && full.ar.px[0]) || 0) + '" height="' + ((full.ar.px && full.ar.px[1]) || 0) +
+            '" alt="Arranjo de cavidades ' + esc(full.ar.cod || '') + ' (desenho do catálogo TE)" title="' + esc(full.ar.fonte || '') +
+            '" loading="lazy" decoding="async"><small>Desenho do arranjo de cavidades (catálogo TE). Sem foto deste código.</small></span>' : '') +
           '</a><h3><a class="mono" translate="no" href="' + urlProduto({ s: x.s }) + '">' + esc(x.p) + '</a></h3>' +
           '<p>' + esc(x.d) + '</p>' + refLinha(x.p, BUSCA_REFS) + '<div class="card-actions"><a class="btn" href="' + urlProduto({ s: x.s }) + '">Ver ficha</a>' +
           '<button class="btn quiet" type="button" data-add="' + esc(x.p) + '">+ Lista</button></div></article>';
