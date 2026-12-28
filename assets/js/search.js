@@ -103,6 +103,8 @@
       });
       out.code = cand.length ? compact(cand.join('')) : '';
     }
+    // código só de números com separador ("1060-16-0622"): vale inteiro; o filtro acima descartava o "16"
+    if (/^\d{4}(?:[\s.\-]+\d+)+$/.test(trem)) out.code = compact(trem);
     if (out.code.length < 3) out.code = '';
     return out;
   }

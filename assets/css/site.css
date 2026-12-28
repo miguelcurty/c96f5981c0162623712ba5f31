@@ -62,6 +62,8 @@ body { text-rendering: optimizeLegibility; }
 .list-item .related-thumb { width: 96px; height: 72px; }
 .thumb-empty { display: block; width: 96px; height: 72px; background: var(--color-surface); border-radius: 4px; }
 .search-status { margin: 8px 0 24px; }
+.help-band[hidden] { display: none; }
+#empty { margin-bottom: 40px; }
 .suggestions { display: grid; gap: 8px; justify-items: center; margin-top: 16px; }
 .suggestions .link { justify-content: center; }
 .cards .product-card .card-img { aspect-ratio: 4 / 3; width: 100%; height: auto; object-fit: contain;
@@ -268,7 +270,8 @@ details.filter-group[open] > :not(summary) { animation: pasta-abre .22s ease bot
 .comp-table thead th { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--color-muted); border-bottom: 2px solid var(--color-ink); }
 .comp-table tbody th a { font: 600 18px/1 var(--font-code); text-decoration: none; }
 @media (max-width: 800px) { .escolher { padding: 16px; } .escolher-form { grid-template-columns: 1fr 1fr; } .escolher-form .btn { grid-column: 1 / -1; } }
-@media (max-width: 480px) { .escolher-form { grid-template-columns: 1fr; } }
+/* celular: vias e bitola lado a lado, corrente e Limpar lado a lado, para a resposta aparecer sem rolar */
+@media (max-width: 480px) { .escolher-form { gap: 12px; } .escolher-form .btn { grid-column: auto; } .escolher-res { margin-top: 16px; } }
 
 .e-disp { line-height: 1.45; }
 .e-disp .link { white-space: nowrap; }

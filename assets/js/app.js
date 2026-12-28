@@ -100,6 +100,8 @@
       else if (state.items.length < 80) state.items.push(x);
     });
     if (up.note && !state.note) state.note = up.note;
+    // recuperou uma vez: o aviso sai, para um segundo clique não somar as quantidades de novo
+    try { localStorage.removeItem(CHAVE_PEDIDO); } catch (e) { }
     salvar(); redesenharListas();
     toast('Último pedido recuperado.');
   }
@@ -1150,7 +1152,8 @@
     function mostrarResultados(q) {
       var res = $('#results'), vazio = $('#empty'), cont = $('#result-count'), inte = $('#interpretation');
       if (!q) {
-        cont.textContent = 'Digite um código ou uma descrição.';
+        cont.textContent = 'Digite um código ou uma descrição.'; cont.classList.remove('visually-hidden');
+        var fx = $('.help-band'); if (fx) fx.hidden = false;
         res.innerHTML = ''; if (vazio) vazio.hidden = true;
         $$('[data-variantes]').forEach(function (a) { a.hidden = true; a.innerHTML = ''; });
         return;
@@ -1216,7 +1219,14 @@
         res.innerHTML = '';
       }
       renderVariantes(q, (layout && !layout.hidden) ? $('#busca-layout [data-variantes]') : $('#busca-simples [data-variantes]'));
-      if (vazio) vazio.hidden = r.items.length > 0 || nvar > 0;
+      if (vazio) {
+        vazio.hidden = r.items.length > 0 || nvar > 0;
+        // sem resultado: uma mensagem só na tela (a linha de contagem fica para o leitor de tela)
+        var tv = $('h2', vazio); if (tv) tv.textContent = 'Não encontrei “' + eco + '”.';
+        cont.classList.toggle('visually-hidden', !vazio.hidden && !aviso);
+        // o quadro já oferece mandar a foto: a faixa "Não sabe o código?" logo abaixo repetiria o convite
+        var faixa = $('.help-band'); if (faixa) faixa.hidden = !vazio.hidden;
+      }
       var sug = $('#sugestoes-lista');
       if (sug) sug.innerHTML = (r.suggestions && r.suggestions.length) ?
         '<p class="small muted">Você quis dizer:</p>' + r.suggestions.map(function (x) {
