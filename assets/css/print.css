@@ -1,5 +1,5 @@
 /* Impressão A4 da lista de orçamento — cabeçalho da Connect, itens, nota e contato.
-   Serve a duas páginas: /lista.html (Ctrl+P) e /lista-impressao.html (folha A4 na tela). */
+   Serve a duas páginas: /lista (Ctrl+P) e /lista-impressao (folha A4 na tela). */
 
 /* ---------- prévia da folha A4 na tela ---------- */
 @media screen {

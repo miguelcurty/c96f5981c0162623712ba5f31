@@ -1322,7 +1322,7 @@ details.pasta-grupo .spec-table th, details.pasta-grupo .spec-table td { padding
    Decisão da reunião: a busca sobe para a linha do título e SUBSTITUI a faixa larga abaixo do cabeçalho (nada de duas
    buscas na mesma tela). Vale para o computador e o tablet em todas as páginas: as 9 séries, como-escolher,
    privacidade, 404 e busca (além do catálogo, produto e lista, já feitos na rodada 1).
-   No celular (até 599 px) nada muda: a faixa já era escondida (só aparece na busca.html, como antes) e a busca mora
+   No celular (até 599 px) nada muda: a faixa já era escondida (só aparece na busca, como antes) e a busca mora
    na barra inferior; a busca da linha do título continua fora do celular (regra `.title-search { display:none }` acima). */
 @media (min-width: 600px) {
   /* nenhuma página fica com a faixa de busca larga no cabeçalho */
@@ -1453,7 +1453,7 @@ details.pasta-grupo .spec-table th, details.pasta-grupo .spec-table td { padding
 }
 
 
-/* pedido do vendedor (pedido.html): linha só de leitura */
+/* pedido do vendedor (pedido): linha só de leitura */
 .pedido-item .pedido-qtd { margin: 8px 0 0; font-size: 16px; }
 .print-bar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 
@@ -1513,6 +1513,9 @@ details.pasta-grupo .spec-table th, details.pasta-grupo .spec-table td { padding
   .envio-corpo .list-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 6px; order: 0; }
   .envio-corpo .list-fields::before { content: "Seus dados (vão na mensagem)"; grid-column: 1 / -1; font-weight: 700; font-size: 15px; color: var(--color-ink); }
   .envio-corpo .list-fields .field { grid-row: auto; display: block; }
+  /* 28/12: o contorno de foco (3px + 3px de respiro = 6px) encostava no rótulo e cobria o topo do aviso; 10px de cada lado resolve */
+  .envio-corpo .list-fields .field > label { display: block; margin-bottom: 10px; }
+  .envio-corpo .list-fields .field > .field-erro { margin-top: 10px; }
   .envio-corpo .list-fields .field:nth-child(1), .envio-corpo .list-fields .field:nth-child(2), .envio-corpo .list-fields .field:nth-child(3), .envio-corpo .list-fields .wide { grid-column: 1 / -1; }
   .envio-corpo .list-fields textarea { min-height: 72px; height: 72px; }
   .envio-corpo .summary { position: static; border: 0; padding: 14px 0 0; margin: 0; box-shadow: none; background: transparent; }
@@ -1596,4 +1599,48 @@ details.pasta-grupo .spec-table th, details.pasta-grupo .spec-table td { padding
   .series-hero:not(.series-hero--sem-foto) > .sheet { order: 2; margin-top: 18px; margin-bottom: 4px; }
   .series-hero:not(.series-hero--sem-foto) > div { order: 3; margin-top: 8px; }
   .series-hero:not(.series-hero--sem-foto) > div > .lead { margin-top: 12px; }
+}
+
+/* ---- Consertos de 28/12/2026 (lista do Marcos, C01 a C08). Em tamanho normal a tela não muda. ---- */
+/* C01: janela do kit — o campo em foco rola para cima da barra de botões fixa; em altura pouca (zoom 200%/400%) a barra deixa de ser fixa */
+.dialog.kit { scroll-padding-bottom: 150px; }
+@media (max-height: 520px) {
+  .dialog.kit #kit-form .kit-acoes { position: static; }
+  .dialog.kit { scroll-padding-bottom: 24px; }
+}
+/* C02: barra inferior do celular — o campo em foco rola para cima dela (antes o scroll-padding era 24px e a barra tem 72px) */
+@media (max-width: 599px) {
+  html { scroll-padding-bottom: calc(var(--mobile-bar) + env(safe-area-inset-bottom) + 24px); }
+}
+/* C04: texto com contraste (o laranja não muda; escuro sobre o laranja, e o tom escuro do próprio sistema onde o texto é laranja sobre branco) */
+.nav-series-all { color: var(--color-accent-2-ink); }
+@media (max-width: 599px) {
+  .hero-actions .btn { color: var(--color-accent-2-ink); }
+  .envio-barra { color: var(--color-on-accent-2); }
+  .envio-n { background: rgba(255, 255, 255, .5); }
+}
+/* C08: o anel de foco do carrossel vence a regra mais forte que o apagava */
+@media (max-width: 599px) {
+  .sheet-photo.tem-carrossel .cel-trilho:focus-visible { outline: 2px solid var(--color-accent-2-ink); outline-offset: -2px; }
+}
+/* C05: rodapé — símbolo e link de acessibilidade ao lado de Privacidade */
+.footer-legal { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.footer-acess { display: inline-flex; align-items: center; gap: 6px; }
+.footer-acess .acess-ico { width: 18px; height: 18px; flex: none; }
+/* B01: aviso "Não achamos X. Códigos parecidos:" antes da lista */
+.listing-toolbar .busca-parecido { font-weight: 600; color: var(--color-ink); }
+/* C01/C02 (ajuste): a faixa do título da janela do kit e a barra "Enviar pedido" da lista também são fixas: o foco rola para fora delas */
+.dialog.kit { scroll-padding-top: 90px; }
+@media (max-width: 599px) {
+  html.tem-envio { scroll-padding-bottom: calc(var(--mobile-bar) + env(safe-area-inset-bottom) + 10px + 54px + 24px); }
+}
+@media (max-width: 599px) {
+  /* C01/C02 (ajuste): no fim da lista os links do rodapé ficavam atrás da barra "Enviar pedido"; o espaço extra só existe com itens na lista */
+  html.tem-envio body { padding-bottom: calc(var(--mobile-bar) + env(safe-area-inset-bottom) + 10px + 54px); }
+}
+@media (max-width: 599px) and (max-height: 520px) {
+  /* C01/C02 (ajuste): folha "Enviar pedido" em zoom 400% — título e botões fixos deixavam ~30 px para o campo; a folha inteira passa a rolar (altura normal não muda) */
+  .envio-sheet { overflow-y: auto; overscroll-behavior: contain; }
+  .envio-sheet .envio-corpo { flex: none; overflow: visible; }
+  .envio-sheet .envio-rodape { flex: none; }
 }

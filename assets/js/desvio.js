@@ -5,5 +5,5 @@
   if (!s) return;
   var q = new URLSearchParams(location.search);
   q.set('serie', s);
-  location.replace('../../catalogo.html?' + q.toString());
+  location.replace('../../catalogo?' + q.toString());
 })();

@@ -34,8 +34,55 @@
   function foto(it, vista, largura) {
     return BASE + 'assets/img/' + it.s + '/' + (vista || 1) + '-' + (largura || 480) + '.webp';
   }
-  function urlProduto(it) { return BASE + 'produto/' + it.s + '.html'; }
-  function urlAbsoluta(it) { return SITE + '/produto/' + it.s + '.html'; }
+  function urlProduto(it) { return BASE + 'produtos/' + it.s; }
+  function urlAbsoluta(it) { return SITE + '/produtos/' + it.s; }
+
+  /* ---------------------------------------------------------------- B02: Voltar fecha a folha/janela aberta
+     Cada folha, janela ou gaveta que cobre a página ("camada") ganha uma entrada no histórico ao abrir. O Voltar
+     (botão do celular ou do navegador) fecha a camada mais de cima e a pessoa continua na mesma página, com o que
+     já digitou. Fechar por X, Esc ou toque fora tira a própria entrada (history.back), então abrir e fechar várias
+     vezes não enche o histórico e o Voltar seguinte já sai da página. */
+  var camadas = [], popIgnorar = 0;
+  (function () {
+    var rs = history.replaceState;                      // o código de filtros troca o estado da entrada: preserva o marcador
+    history.replaceState = function (s, t, u) { return rs.call(history, (s == null && history.state && history.state.camada) ? history.state : s, t, u); };
+    // recarregou com a folha aberta: a entrada marcada sobrou; volta uma para cair na entrada sem camada
+    if (history.state && history.state.camada) { popIgnorar++; try { history.back(); } catch (e) { popIgnorar = 0; } }
+  })();
+  function camadaAbrir(id, fechador) {
+    for (var i = 0; i < camadas.length; i++) if (camadas[i].id === id) { camadas[i].fecha = fechador; return; }
+    camadas.push({ id: id, fecha: fechador });
+    try { history.pushState({ camada: id }, '', location.href); } catch (e) { }
+  }
+  function camadaFechou(id) {
+    for (var i = 0; i < camadas.length; i++) {
+      if (camadas[i].id !== id) continue;
+      camadas.splice(i, 1);
+      popIgnorar++; try { history.back(); } catch (e) { popIgnorar--; }
+      return;
+    }
+  }
+  window.addEventListener('popstate', function () {
+    if (popIgnorar > 0) { popIgnorar--; return; }
+    var topo = camadas.pop();                           // Voltar: fecha a camada de cima e fica na página
+    if (topo) { topo.fecha(); return; }
+    if (history.state && history.state.camada) { try { history.back(); } catch (e) { } }   // entrada marcada que sobrou (Avançar): pula
+  });
+  // seguir um link com camada aberta: desfaz as entradas das camadas antes, para o Voltar da página nova não cair numa página "aberta pela metade"
+  document.addEventListener('click', function (e) {
+    if (!camadas.length || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+    var u; try { u = new URL(a.href, location.href); } catch (err) { return; }
+    if (!/^https?:$/.test(u.protocol) || u.origin !== location.origin) return;
+    if (u.pathname === location.pathname && u.search === location.search) return;   // só âncora na mesma página
+    e.preventDefault();
+    var n = camadas.length, fechar = camadas.splice(0);
+    fechar.forEach(function (c) { try { c.fecha(); } catch (err) { } });
+    popIgnorar += 1;                                     // o popstate do history.go é nosso; o ouvinte abaixo (registrado depois do principal) segue o link
+    window.addEventListener('popstate', function volta() { window.removeEventListener('popstate', volta); location.assign(u.href); });
+    history.go(-n);
+  }, true);
 
   /* ---------------------------------------------------------------- estado */
   var state = { items: [], name: '', email: '', phone: '', company: '', city: '', note: '' };
@@ -170,6 +217,7 @@
     $('#dialog-title', dialogo).textContent = titulo;
     $('#dialog-content', dialogo).innerHTML = html;
     if (!dialogo.open) dialogo.showModal();
+    camadaAbrir('dialogo', function () { fechar(); });     // B02: o Voltar fecha a janela (kit, lista, foto ampliada)
     document.body.classList.add('modal-open');
     // o toast do <body> fica atrás do dialog (top layer): se havia um aviso na tela, ele passa para
     // dentro da janela — o cliente vê o "… na lista" que antes ficava escondido (regra 4)
@@ -208,6 +256,7 @@
     if (!dialogo) return;
     dialogo.classList.remove('saindo', 'limpar-aberta');
     if (dialogo.open) dialogo.close();
+    camadaFechou('dialogo');
     document.body.classList.remove('modal-open');
     if (ultimoFoco && ultimoFoco.isConnected) { if (celular()) ultimoFoco.focus({ preventScroll: true }); else ultimoFoco.focus(); }
   }
@@ -292,7 +341,7 @@
 
   function vazioHtml() {
     return '<div class="empty"><h2>Sua lista está vazia.</h2><p>Adicione produtos e informe as quantidades para pedir um orçamento.</p>' +
-      '<a class="btn primary" href="' + BASE + 'catalogo.html">Ver o catálogo</a></div>';
+      '<a class="btn primary" href="' + BASE + 'catalogo">Ver o catálogo</a></div>';
   }
 
   function mostrarGaveta() {
@@ -300,7 +349,7 @@
     var html = '<p class="small muted">' + (n ? n + (n === 1 ? ' código adicionado' : ' códigos adicionados') +
       '. Ajuste as quantidades antes de enviar.' : 'Nenhum item ainda.') + '</p>' +
       '<div data-list-items>' + (n ? state.items.map(function (x, i) { return linhaHtml(x, i); }).join('') : vazioHtml()) + '</div>' +
-      (n ? '<a class="btn primary full mt" href="' + BASE + 'lista.html">Revisar lista e enviar</a>' +
+      (n ? '<a class="btn primary full mt" href="' + BASE + 'lista">Revisar lista e enviar</a>' +
         '<button class="btn full mt-sm" type="button" data-continuar>Continuar escolhendo</button>' +
         '<button class="btn quiet full mt-sm" type="button" data-limpar-lista>Limpar lista</button>' : '');
     abrirDialogo('Sua lista de pedido', html, 'drawer');
@@ -509,10 +558,10 @@
     var cli = [state.note, state.name, state.email, state.phone, state.company, state.city].map(function (v) { return v ? cod(v) : ''; });
     while (cli.length && !cli[cli.length - 1]) cli.pop();
     carga += cli.length ? ';' + cli.join(';') : '';
-    var base = SITE + '/pedido.html';
+    var base = SITE + '/pedido';
     // fora do domínio final (prévia, testes), o link aponta para o próprio site de onde o pedido saiu, senão cairia no servidor antigo (404)
-    try { if (/^https?:/.test(location.protocol) && location.hostname !== new URL(SITE).hostname) base = new URL(BASE + 'pedido.html', location.href).href.split('#')[0].split('?')[0]; } catch (e) { }
-    if (!/^https?:/.test(location.protocol)) base = new URL('pedido.html', location.href).href.split('#')[0].split('?')[0];
+    try { if (/^https?:/.test(location.protocol) && location.hostname !== new URL(SITE).hostname) base = new URL(BASE + 'pedido', location.href).href.split('#')[0].split('?')[0]; } catch (e) { }
+    if (!/^https?:/.test(location.protocol)) base = new URL(BASE + 'pedido', location.href).href.split('#')[0].split('?')[0];
     return base + '#v3=' + carga;
   }
   function mensagem() {
@@ -752,6 +801,7 @@
 
   /* ---------------------------------------------------------------- busca */
   var IDX = null;
+  var BUSCA_PARECIDO = '';    // B01: aviso "Não achamos X. Códigos parecidos:" quando nada bate com o que foi digitado
   var BUSCA_REFS = null;      // refMap da última busca: qual código de outra marca trouxe cada produto
   var VARS = window.VARIANTES || [];   // variantes sem página (assets/data/variantes.js): só na busca
   // grafias do mesmo tipo de carcaça vindas de fontes diferentes viram uma só opção de filtro
@@ -803,6 +853,25 @@
     return a && a.codigo ? 'Código antigo: “' + a.codigo + '” é o código atual na TE.' : '';
   }
 
+  // C06: `aria-expanded` não existe em campo de busca (type=search sem role=combobox). O estado das sugestões
+  // vai para uma região de aviso (role=status): quem usa leitor de tela ouve quantas sugestões apareceram.
+  function sugEstado(campo, aberto) {
+    var reg = document.getElementById('sug-status');
+    if (!reg) {
+      reg = document.createElement('div');
+      reg.id = 'sug-status'; reg.className = 'visually-hidden';
+      reg.setAttribute('role', 'status'); reg.setAttribute('aria-live', 'polite'); reg.setAttribute('aria-atomic', 'true');
+      document.body.appendChild(reg);
+    }
+    var txt = '';
+    if (aberto) {
+      var painel = campo && document.getElementById(campo.getAttribute('aria-controls') || '');
+      var n = painel ? painel.querySelectorAll('a.suggestion').length : 0;
+      txt = n ? n + (n === 1 ? ' sugestão' : ' sugestões') + ' abaixo do campo' : 'Nenhuma sugestão';
+    }
+    if (reg.textContent !== txt) reg.textContent = txt;
+  }
+
   // HTML das sugestões de busca (usado pelo campo do topo e pelo campo da barra inferior do celular)
   function montarSugestoes(q, idx) {
         var al = aliasDe(q);
@@ -820,7 +889,7 @@
             '<span><strong class="mono" translate="no">' + esc(x.p) + '</strong><br><small class="muted">' + esc(x.d) + '</small>' + refLinha(x.p, r.refMap) + '</span></a>';
         }).join('');
         h += vs.map(function (v) {
-          return '<a class="suggestion" href="' + BASE + 'busca.html?q=' + encodeURIComponent(v.p) + '">' +
+          return '<a class="suggestion" href="' + BASE + 'busca?q=' + encodeURIComponent(v.p) + '">' +
             '<span><strong class="mono" translate="no">' + esc(v.p) + '</strong><br>' +
             '<small class="muted">Versão especial — sob consulta' + (v.bp ? ' · veja também ' + esc(v.bp) : '') + '</small></span></a>';
         }).join('');
@@ -829,7 +898,7 @@
             '<a class="btn full mt-sm" href="https://wa.me/' + FONE + '?text=' + encodeURIComponent('Olá, Connect Import. Não sei o código do conector. Posso enviar a foto da peça?') +
             '" target="_blank" rel="noopener">' + WA_SVG + 'Enviar uma foto pelo WhatsApp</a>';
         } else {
-          h += '<a class="link" href="' + BASE + 'busca.html?q=' + encodeURIComponent(q) + '">Ver resultados ' +
+          h += '<a class="link" href="' + BASE + 'busca?q=' + encodeURIComponent(q) + '">Ver resultados ' +
             ((r.items.length + vs.length) > 5 ? '(' + (r.items.length + vs.length) + ')' : '') + '</a>';
         }
         return h;
@@ -868,21 +937,21 @@
       campo.addEventListener('input', function () {
         clearTimeout(tmr);
         var q = campo.value.trim();
-        if (q.length < 2) { alvo.hidden = true; campo.setAttribute('aria-expanded', 'false'); return; }
+        if (q.length < 2) { alvo.hidden = true; sugEstado(campo, false); return; }
         tmr = setTimeout(function () {
           var h = montarSugestoes(q, idx);
           alvo.innerHTML = h;
           alvo.hidden = false;
-          campo.setAttribute('aria-expanded', 'true');
+          sugEstado(campo, true);
         }, 120);
       });
       document.addEventListener('click', function (e) {
-        if (!e.target.closest('.search-area')) { alvo.hidden = true; campo.setAttribute('aria-expanded', 'false'); }
+        if (!e.target.closest('.search-area')) { alvo.hidden = true; sugEstado(campo, false); }
       });
       campo.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') { alvo.hidden = true; campo.setAttribute('aria-expanded', 'false'); }
+        if (e.key === 'Escape') { alvo.hidden = true; sugEstado(campo, false); }
       });
-      area.addEventListener('focusout', function (e) { if (!area.contains(e.relatedTarget)) { alvo.hidden = true; campo.setAttribute('aria-expanded', 'false'); } });
+      area.addEventListener('focusout', function (e) { if (!area.contains(e.relatedTarget)) { alvo.hidden = true; sugEstado(campo, false); } });
     });
   }
 
@@ -972,7 +1041,9 @@
         if (m && !d.dataset.tocou) d.open = true;
       });
       var txt = n + (n === 1 ? ' produto' : ' produtos');
-      var rc = $('#result-count-filtro') || $('#result-count'); if (rc) rc.textContent = txt;
+      // B01: código que não existe e só tem parecidos: o contador não chama parecido de resultado
+      if (BUSCA_PARECIDO) txt = BUSCA_PARECIDO + (n !== cartoes.length ? ' ' + n + ' com os filtros.' : '');
+      var rc = $('#result-count-filtro') || $('#result-count'); if (rc) { rc.textContent = txt; rc.classList.toggle('busca-parecido', !!BUSCA_PARECIDO); }
       // resumo dos filtros ativos, visível fora da gaveta
       var barra = $('#filtros-ativos');
       if (!barra && rc && rc.parentNode) { barra = document.createElement('div'); barra.id = 'filtros-ativos'; barra.className = 'chips-filtro'; rc.parentNode.appendChild(barra); }
@@ -997,7 +1068,7 @@
       c.addEventListener('change', function () {
         var lab = c.closest('label');
         if (naBusca && c.checked && lab && lab.classList.contains('off')) {
-          location.href = BASE + 'catalogo.html?' + encodeURIComponent(c.name) + '=' + encodeURIComponent(c.value);
+          location.href = BASE + 'catalogo?' + encodeURIComponent(c.name) + '=' + encodeURIComponent(c.value);
           return;
         }
         aplicar();
@@ -1055,6 +1126,7 @@
       if (!painel) return;
       var gav = gavetaFiltros();
       painel.classList.toggle('open', abrir);
+      if (abrir && gav) camadaAbrir('filtros', function () { gaveta(false); }); else camadaFechou('filtros');   // B02
       if (fundoF) fundoF.classList.toggle('on', abrir && gav);
       document.body.classList.toggle('filters-lock', abrir && gav);
       if (botaoFiltros) botaoFiltros.setAttribute('aria-expanded', abrir ? 'true' : 'false');
@@ -1097,7 +1169,7 @@
       '<p class="variant-flag">Versão especial</p>' +
       '<h3 translate="no">' + esc(v.p) + '</h3>' +
       '<p>Versão especial do catálogo TE, <strong>sob consulta</strong>. Não é o modelo padrão desta loja.</p>' +
-      (v.bp ? '<p class="small muted">Veja também <a href="' + BASE + 'produto/' + v.b + '.html"><span class="mono" translate="no">' +
+      (v.bp ? '<p class="small muted">Veja também <a href="' + BASE + 'produtos/' + v.b + '"><span class="mono" translate="no">' +
         esc(v.bp) + '</span></a>, o produto base desta família.</p>' : '') +
       '<div class="card-actions"><a class="btn" href="' + wa + '" target="_blank" rel="noopener">' + WA_SVG + 'Consultar pelo WhatsApp</a></div>' +
       '</article>';
@@ -1145,7 +1217,7 @@
     });
     $$('.face-btn').forEach(function (b) {
       b.addEventListener('click', function () {
-        location.href = BASE + 'catalogo.html?serie=DT&cat=Conectores&vias=' + b.getAttribute('data-vias');
+        location.href = BASE + 'catalogo?serie=DT&cat=Conectores&vias=' + b.getAttribute('data-vias');
       });
     });
 
@@ -1164,7 +1236,13 @@
       BUSCA_REFS = r.refMap || null;
       // variante especial: só aparece quando o que foi digitado é o código dela (exato/prefixo forte)
       var nvar = (!al && ConnectSearch.variantes) ? ConnectSearch.variantes(VARS, q).length : 0;
-      cont.textContent = r.items.length ? r.items.length + (r.items.length === 1 ? ' resultado' : ' resultados') +
+      // B01: o código digitado não existe (nada bate exato, pelo começo nem por dentro) e a lista só traz códigos parecidos
+      var nq = String(q).toLowerCase().replace(/[^a-z0-9]/g, '');
+      var parecido = r.items.length > 0 && !al && !nvar && !!r.typo && !comecaCom(r, q) &&
+        !r.items.some(function (x) { return String(x.p).toLowerCase().replace(/[^a-z0-9]/g, '').indexOf(nq) >= 0; });
+      BUSCA_PARECIDO = parecido ? 'Não achamos “' + eco + '”. Códigos parecidos:' : '';
+      cont.textContent = parecido ? r.items.length + (r.items.length === 1 ? ' código parecido' : ' códigos parecidos') + ' com “' + eco + '”' :
+        r.items.length ? r.items.length + (r.items.length === 1 ? ' resultado' : ' resultados') +
         ' para “' + eco + '”' : (nvar ? nvar + (nvar === 1 ? ' versão especial sob consulta' : ' versões especiais sob consulta') +
         ' para “' + eco + '”' : 'Nenhum resultado para “' + eco + '”');
       var aviso = avisoAlias(al) || viasAviso(r);
@@ -1200,7 +1278,7 @@
         };
         var ord = function (v) { return v.sort(function (x, y) { return String(x).localeCompare(String(y), 'pt-BR', { numeric: true }); }); };
         painelF.innerHTML = '<div class="spread"><h3>Filtros</h3><button class="btn quiet" type="button" data-clear>Limpar</button></div>' +
-          '<p class="chips-filtro busca-chip"><a class="chip" href="' + BASE + 'catalogo.html" title="Ver o catálogo inteiro com todos os filtros">Busca: ' + esc(eco) +
+          '<p class="chips-filtro busca-chip"><a class="chip" href="' + BASE + 'catalogo" title="Ver o catálogo inteiro com todos os filtros">Busca: ' + esc(eco) +
           ' <span aria-hidden="true">×</span><span class="visually-hidden">remover a busca e ver o catálogo inteiro</span></a></p>' +
           grupo('serie', 'Série', ord(uniq(function (x) { return (POR[x.p] || {}).se; })), false) +
           grupo('cat', 'Categoria', ord(uniq(function (x) { return x.ca; })), false) +
@@ -1212,7 +1290,7 @@
         layout.hidden = false; simples.innerHTML = '';
         // aviso de resultado (relevância fica na ordem da busca)
         filtros('results-filtrados');
-        var rc = $('#result-count-filtro'); if (rc) rc.textContent = $$('#results-filtrados .product-card:not([hidden])').length + ' produtos';
+        var rc = $('#result-count-filtro'); if (rc && !BUSCA_PARECIDO) rc.textContent = $$('#results-filtrados .product-card:not([hidden])').length + ' produtos';
         var so = $('[data-sort]'); if (so) so.value = 'relevance';
       } else {
         if (layout) layout.hidden = true;
@@ -1507,6 +1585,7 @@
   /* ---------------------------------------------------------------- lista no celular: barra "Enviar pedido" + folha de baixo para dados e envio */
   // Até 599 px os dados do cliente e os botões de enviar saem do fim da página e vão para uma folha que sobe de baixo,
   // aberta por uma barra fixa. No computador e no tablet os elementos ficam onde sempre estiveram.
+  var envioBarrado = null;   // C03: o clique em "Pedir por e-mail" que a validação barrou (a folha não fecha)
   var envioBarra = null, envioSheet = null, envioFundo = null, envioCorpo = null, envioRodape = null, envioMarcas = null;
   function medirBarraBaixo() {
     var mb = $('.mobile-bar');
@@ -1527,8 +1606,8 @@
     document.documentElement.classList.toggle('envio-aberto', abrir);
     envioBarra.setAttribute('aria-expanded', abrir ? 'true' : 'false');
     envioSheet.setAttribute('aria-hidden', abrir ? 'false' : 'true');
-    if (abrir) { envioSheet.focus({ preventScroll: true }); }
-    else if (envioBarra && !envioBarra.hidden) envioBarra.focus({ preventScroll: true });
+    if (abrir) { envioSheet.focus({ preventScroll: true }); camadaAbrir('envio', function () { abrirEnvio(false); }); }
+    else { camadaFechou('envio'); if (envioBarra && !envioBarra.hidden) envioBarra.focus({ preventScroll: true }); }
   }
   function posicionarEnvio() {
     if (!envioSheet) return;
@@ -1566,7 +1645,8 @@
     envioSheet.addEventListener('click', function (e) {
       if (e.target.closest('[data-envio-fechar]')) { abrirEnvio(false); return; }
       // depois de escolher WhatsApp ou e-mail a folha fecha sozinha (a mensagem abre em outro app)
-      if (e.target.closest('[data-channels] a')) setTimeout(function () { abrirEnvio(false); }, 350);
+      // C03: se a validação do e-mail barrou o clique (envioBarrado, marcado no handler do document), a folha fica aberta com o erro e o foco no campo
+      if (e.target.closest('[data-channels] a')) setTimeout(function () { if (envioBarrado !== e) abrirEnvio(false); }, 350);
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && envioSheet.classList.contains('on')) { abrirEnvio(false); } });
     var mq = window.matchMedia('(max-width: 599px)');
@@ -1625,7 +1705,7 @@
       if (canal && state.items.length) {
         var href = canal.getAttribute('href') || '';
         if (/^mailto:/i.test(href)) {
-          if (!validarPedidoEmail()) { e.preventDefault(); return; }
+          if (!validarPedidoEmail()) { e.preventDefault(); envioBarrado = e; return; }
           esperarAppEmail();
         } else {
           guardarUltimoPedido();
@@ -1702,7 +1782,7 @@
       if (b.dataset.ligado) return;
       b.dataset.ligado = '1';
       b.addEventListener('click', function () {
-        location.href = BASE + 'catalogo.html?serie=DT&cat=Conectores&vias=' + b.getAttribute('data-vias');
+        location.href = BASE + 'catalogo?serie=DT&cat=Conectores&vias=' + b.getAttribute('data-vias');
       });
     });
   }
@@ -1925,7 +2005,7 @@
       var srcset = x.w.map(function (w) { return base + w + fm + ' ' + w + 'w'; }).join(', ');
       return { src: base + x.w[x.w.length - 1] + fm, srcset: srcset, wmax: x.w[x.w.length - 1],
         txt: (x.e || 'Conector') + (x.v ? ' de ' + x.v + ' vias' : ''),
-        folio: 'FOLHA ' + (x.se || 'DEUTSCH') + (x.v ? ' / ' + (x.v < 10 ? '0' : '') + x.v : ''), href: BASE + 'produto/' + x.slug + '.html' };
+        folio: 'FOLHA ' + (x.se || 'DEUTSCH') + (x.v ? ' / ' + (x.v < 10 ? '0' : '') + x.v : ''), href: BASE + 'produtos/' + x.slug };
     }
     var foto = $('.sheet-photo', fig), img = $('img', foto), chamada = $('.callout', foto), elo = $('.sheet-link', foto);
     var topo = $$('.sheet-meta', fig)[0].children[1], meta0 = $$('.sheet-meta', fig)[0].children[0];
@@ -2054,6 +2134,7 @@
       fecharBusca(false);
       focoAntes = document.activeElement;
       g.classList.add('on'); fundo.classList.add('on'); raiz.classList.add('gaveta-aberta');
+      camadaAbrir('gaveta', function () { fecharGaveta(true); });   // B02
       travar(true);
       if (bm) { bm.setAttribute('aria-expanded', 'true'); bm.setAttribute('aria-label', 'Fechar menu'); }
       g.focus({ preventScroll: true });          // o foco entra na gaveta sem acender um contorno no X; Tab segue para o primeiro botão
@@ -2061,6 +2142,7 @@
     function fecharGaveta(devolverFoco) {
       if (!g || !gavetaAberta()) return;
       g.classList.remove('on'); fundo.classList.remove('on'); raiz.classList.remove('gaveta-aberta');
+      camadaFechou('gaveta');
       travar(false);
       pastaSeries(false);
       if (bm) { bm.setAttribute('aria-expanded', 'false'); bm.setAttribute('aria-label', 'Abrir menu'); }
@@ -2101,9 +2183,9 @@
     function mostrarSug() {
       if (!sug || !campoB) return;
       var q = campoB.value.trim();
-      if (q.length < 2 || !window.ConnectSearch || !window.BUSCA) { sug.hidden = true; campoB.setAttribute('aria-expanded', 'false'); return; }
+      if (q.length < 2 || !window.ConnectSearch || !window.BUSCA) { sug.hidden = true; sugEstado(campoB, false); return; }
       sug.innerHTML = montarSugestoes(q, indiceBusca());
-      sug.hidden = false; campoB.setAttribute('aria-expanded', 'true');
+      sug.hidden = false; sugEstado(campoB, true);
     }
     function abrirBusca(e) {
       if (!celular() || !barra || !form || !campoB) return;                          // fora do celular o link segue normal
@@ -2116,15 +2198,17 @@
       fecharGaveta(false);
       barra.classList.add('bb-aberta');
       if (abrirB) abrirB.setAttribute('aria-expanded', 'true');
+      camadaAbrir('busca', function () { fecharBusca(true); });   // B02: o Voltar fecha a busca da barra de baixo
       posTeclado();
       campoB.focus();
     }
     function fecharBusca(devolverFoco) {
       if (!buscaAberta()) return;
       clearTimeout(tmrB);
+      camadaFechou('busca');
       barra.classList.remove('bb-aberta');
       if (abrirB) abrirB.setAttribute('aria-expanded', 'false');
-      if (campoB) { campoB.value = ''; campoB.setAttribute('aria-expanded', 'false'); campoB.blur(); }
+      if (campoB) { campoB.value = ''; sugEstado(campoB, false); campoB.blur(); }
       if (sug) { sug.hidden = true; sug.innerHTML = ''; }
       limparTeclado();
       if (devolverFoco !== false && abrirB) abrirB.focus({ preventScroll: true });
@@ -2135,10 +2219,20 @@
       campoB.addEventListener('input', function () { clearTimeout(tmrB); tmrB = setTimeout(mostrarSug, 120); });
       campoB.addEventListener('focus', function () { if (campoB.value.trim().length >= 2) mostrarSug(); });
       campoB.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); fecharBusca(true); } });
-      form.addEventListener('submit', function (e) { if (campoB.value.trim().length === 0) { e.preventDefault(); campoB.focus(); } });
+      form.addEventListener('submit', function (e) {
+        if (campoB.value.trim().length === 0) { e.preventDefault(); campoB.focus(); return; }
+        // B02: com a busca aberta (uma entrada a mais no histórico) desfaz a entrada antes de ir aos resultados, para o Voltar da página nova cair na página de antes
+        var ix = -1; for (var i = 0; i < camadas.length; i++) if (camadas[i].id === 'busca') ix = i;
+        if (ix < 0 || camadas.length !== 1) return;
+        e.preventDefault();
+        var u = new URL(form.getAttribute('action') || 'busca', document.baseURI); u.searchParams.set(campoB.name || 'q', campoB.value);
+        camadas.splice(ix, 1); popIgnorar += 1;
+        window.addEventListener('popstate', function volta() { window.removeEventListener('popstate', volta); location.assign(u.href); });
+        history.back();
+      });
       // tocar fora da barra e da lista esconde só as sugestões; a barra continua em modo busca até a seta
       document.addEventListener('pointerdown', function (e) {
-        if (buscaAberta() && sug && !e.target.closest('.mobile-bar, #bb-sug')) { sug.hidden = true; campoB.setAttribute('aria-expanded', 'false'); }
+        if (buscaAberta() && sug && !e.target.closest('.mobile-bar, #bb-sug')) { sug.hidden = true; sugEstado(campoB, false); }
       });
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', function () { if (buscaAberta()) posTeclado(); });
@@ -2211,23 +2305,23 @@
       var s = l.s, v = num(ev.value), extra = '';
       var disp = Object.keys(s.disp).map(Number);
       if (v !== null && disp.length) {
-        if (s.disp[String(v)]) extra = '<p class="e-disp">No catálogo da Connect: ' + s.disp[String(v)] + (s.disp[String(v)] === 1 ? ' modelo' : ' modelos') + ' com ' + v + ' vias. <a class="link" href="' + BASE + 'catalogo.html?serie=' + encodeURIComponent(s.s) + '&cat=Conectores&vias=' + v + '">Ver</a></p>';
+        if (s.disp[String(v)]) extra = '<p class="e-disp">No catálogo da Connect: ' + s.disp[String(v)] + (s.disp[String(v)] === 1 ? ' modelo' : ' modelos') + ' com ' + v + ' vias. <a class="link" href="' + BASE + 'catalogo?serie=' + encodeURIComponent(s.s) + '&cat=Conectores&vias=' + v + '">Ver</a></p>';
         else {
           var maior = disp.filter(function (x) { return x > v; }).sort(function (a, b) { return a - b; })[0];
           var menor = disp.filter(function (x) { return x < v; }).sort(function (a, b) { return b - a; })[0];
           var viz = maior !== undefined ? maior : menor;
-          if (viz !== undefined) extra = '<p class="e-disp">Sem ' + v + ' vias no catálogo da Connect. Mais próxima: ' + viz + ' vias. <a class="link" href="' + BASE + 'catalogo.html?serie=' + encodeURIComponent(s.s) + '&cat=Conectores&vias=' + viz + '">Ver</a></p>';
+          if (viz !== undefined) extra = '<p class="e-disp">Sem ' + v + ' vias no catálogo da Connect. Mais próxima: ' + viz + ' vias. <a class="link" href="' + BASE + 'catalogo?serie=' + encodeURIComponent(s.s) + '&cat=Conectores&vias=' + viz + '">Ver</a></p>';
         }
       }
       var lis = (bom ? l.motivos : l.motivos.concat(l.falhas.map(function (f) { return 'mas ' + f; }))).map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('');
       return '<article class="e-card' + (bom ? '' : ' e-quase') + '"><div class="e-topo"><strong>' + esc(s.s) + '</strong><span class="small muted">contato ' + esc(s.contato.replace('tamanhos ', '').replace('tamanho ', '')) + '</span></div>' +
         '<p class="small muted">' + esc(s.resumo) + '</p><ul class="e-motivos">' + lis + '</ul>' + extra +
-        '<a class="btn quiet" href="' + BASE + 'serie/' + s.slug + '.html">Conhecer a série ' + esc(s.s) + '</a></article>';
+        '<a class="btn quiet" href="' + BASE + 'serie/' + s.slug + '">Conhecer a série ' + esc(s.s) + '</a></article>';
     }
     var form = $('.escolher-form'); if (form) form.addEventListener('submit', function (e) { e.preventDefault(); });
     [ev, ea, ei].forEach(function (c) { c.addEventListener('input', render); c.addEventListener('change', render); });
     var lim = $('[data-e-limpar]'); if (lim) lim.addEventListener('click', function () { ev.value = ''; ea.value = ''; ei.value = ''; render(); ev.focus(); });
-    // links com parâmetros: como-escolher.html?vias=12&awg=16&amp=7
+    // links com parâmetros: como-escolher?vias=12&awg=16&amp=7
     var qs = new URLSearchParams(location.search);
     if (qs.get('vias')) ev.value = qs.get('vias'); if (qs.get('awg')) ea.value = qs.get('awg'); if (qs.get('amp')) ei.value = qs.get('amp');
     render();
@@ -2240,11 +2334,29 @@
     return (window.ConnectSearch.variantes ? window.ConnectSearch.variantes(VARS, q) : []);
   };
 
+  // C07: segundo link de salto, "Ir para a busca". Leva ao primeiro lugar de busca visível nesta largura:
+  // o campo (computador), a lupa do título (tablet) ou o botão Busca da barra inferior (celular).
+  function ligarSaltoBusca() {
+    var visivel = function (el) { return el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'; };
+    $$('[data-skip-busca]').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        var alvo = null;
+        ['#busca', '#busca-titulo', '[data-title-search-toggle]', '[data-bb-abrir]'].some(function (s) {
+          alvo = $$(s).filter(visivel)[0] || null; return !!alvo;
+        });
+        if (!alvo) return;                       // sem alvo visível: o link segue o #busca como âncora normal
+        e.preventDefault();
+        alvo.focus();
+      });
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     contadores();
     ligarBotoes();
     prepararBusca();
     buscaDoTitulo();
+    ligarSaltoBusca();
     if (VIEW === 'produtos') filtros();
     if (VIEW === 'escolher') escolher();
     if (VIEW === 'busca') paginaBusca();
